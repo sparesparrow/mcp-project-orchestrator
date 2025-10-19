@@ -43,7 +43,7 @@ class MCPProjectOrchestratorConan(ConanFile):
         copy(self, "docs/*", dst=os.path.join(self.package_folder, "res", "docs"), src=self.source_folder)
 
         # Python sources
-        copy(self, "src/*", dst=os.path.join(self.package_folder, "python"), src=self.source_folder)
+        copy(self, "*", dst=os.path.join(self.package_folder, "python"), src=os.path.join(self.source_folder, "src"))
 
         # Configuration and data assets used at runtime
         copy(self, "project_orchestration.json", dst=os.path.join(self.package_folder, "assets"), src=self.source_folder)
@@ -52,12 +52,14 @@ class MCPProjectOrchestratorConan(ConanFile):
         copy(self, "config/*", dst=os.path.join(self.package_folder, "assets", "config"), src=self.source_folder)
         copy(self, "data/*", dst=os.path.join(self.package_folder, "assets", "data"), src=self.source_folder)
 
-        # Simple launcher script to run the server via CLI
+        # Simple launcher script to run the CLI
         bin_dir = os.path.join(self.package_folder, "bin")
         os.makedirs(bin_dir, exist_ok=True)
-        launcher = """#!/usr/bin/env bash
+        python_path = os.path.join(self.package_folder, "python")
+        launcher = f"""#!/usr/bin/env bash
 set -euo pipefail
-exec python -m mcp_project_orchestrator.fastmcp "$@"
+export PYTHONPATH="{python_path}:$PYTHONPATH"
+exec python -m mcp_project_orchestrator.cli "$@"
 """
         save(self, os.path.join(bin_dir, "mcp-orchestrator"), launcher)
         os.chmod(os.path.join(bin_dir, "mcp-orchestrator"), 0o755)

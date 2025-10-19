@@ -12,6 +12,7 @@ from typing import Dict, List, Optional, Union
 
 from .types import TemplateType, TemplateCategory, TemplateMetadata, TemplateFile
 from .base import BaseTemplate
+from .manager import TemplateManager
 
 
 class ProjectTemplate(BaseTemplate):
@@ -103,6 +104,41 @@ class TemplateManager:
     def get_template(self, name: str) -> Optional[BaseTemplate]:
         return self._templates.get(name)
 
+    def apply_template(self, template_name: str, variables: dict, target_dir: str) -> None:
+        """Apply a template with variables to create a new project"""
+        template = self.get_template(template_name)
+        if not template:
+            raise ValueError(f"Template '{template_name}' not found")
+
+        # Set variables
+        for key, value in variables.items():
+            template.set_variable(key, str(value))
+
+        # Apply template
+        template.apply(target_dir)
+
+
+class ProjectTemplateManager(TemplateManager):
+    """Manager specifically for project templates."""
+
+    def __init__(self, config):
+        super().__init__(config)
+
+    async def list_project_templates(self):
+        """List all available project templates."""
+        return await self.list_project_templates()
+
+
+class ComponentTemplateManager(TemplateManager):
+    """Manager specifically for component templates."""
+
+    def __init__(self, config):
+        super().__init__(config)
+
+    async def list_component_templates(self):
+        """List all available component templates."""
+        return await self.list_component_templates()
+
 
 __all__ = [
     "TemplateType",
@@ -112,17 +148,6 @@ __all__ = [
     "ProjectTemplate",
     "ComponentTemplate",
     "TemplateManager",
+    "ProjectTemplateManager",
+    "ComponentTemplateManager",
 ]
-
-    def apply_template(self, template_name: str, variables: dict, target_dir: str) -> None:
-        """Apply a template with variables to create a new project"""
-        template = self.get_template(template_name)
-        if not template:
-            raise ValueError(f"Template '{template_name}' not found")
-        
-        # Set variables
-        for key, value in variables.items():
-            template.set_variable(key, str(value))
-        
-        # Apply template
-        template.apply(target_dir)

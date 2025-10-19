@@ -9,13 +9,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 import json
 
-from ..core import Config
+from ..core import MCPConfig
 from .types import DiagramType, DiagramConfig, DiagramMetadata
 
 class MermaidGenerator:
     """Class for generating Mermaid diagram definitions."""
     
-    def __init__(self, config: Config):
+    def __init__(self, config: MCPConfig):
         """Initialize the Mermaid generator.
         
         Args:

@@ -12,13 +12,13 @@ import json
 import aiohttp
 import logging
 
-from ..core import BaseOrchestrator, Config
+from ..core import BaseOrchestrator, MCPConfig
 from .template import PromptTemplate
 
 class PromptLoader(BaseOrchestrator):
     """Class for loading prompt templates from various sources."""
     
-    def __init__(self, config: Config):
+    def __init__(self, config: MCPConfig):
         """Initialize the prompt loader.
         
         Args:

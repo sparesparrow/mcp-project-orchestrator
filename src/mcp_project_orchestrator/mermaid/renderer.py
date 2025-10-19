@@ -11,13 +11,13 @@ import tempfile
 from pathlib import Path
 from typing import Optional, Union, List
 
-from ..core import Config
+from ..core import MCPConfig
 from .types import RenderConfig, RenderFormat
 
 class MermaidRenderer:
     """Class for rendering Mermaid diagrams."""
     
-    def __init__(self, config: Config):
+    def __init__(self, config: MCPConfig):
         """Initialize the Mermaid renderer.
         
         Args:

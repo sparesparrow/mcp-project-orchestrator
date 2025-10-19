@@ -2,6 +2,7 @@
 
 import pytest
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 from mcp_project_orchestrator.templates import (
     TemplateType,
@@ -11,6 +12,7 @@ from mcp_project_orchestrator.templates import (
     ProjectTemplate,
     ComponentTemplate,
 )
+from mcp_project_orchestrator.templates.manager import TemplateManager
 
 def test_template_metadata():
     """Test template metadata creation and conversion."""
@@ -178,5 +180,159 @@ def test_template_validation(template_manager):
     template.set_variable("project_description", "Test")
     template.set_variable("author_name", "Test")
     template.set_variable("author_email", "test@example.com")
-    
-    assert template.validate() 
+
+    assert template.validate()
+
+
+@pytest.mark.asyncio
+async def test_template_manager_initialization(test_config):
+    """Test TemplateManager initialization."""
+    manager = TemplateManager(test_config)
+    assert manager.config == test_config
+    assert manager.project_templates == {}
+    assert manager.component_templates == {}
+
+
+@pytest.mark.asyncio
+async def test_template_manager_discover_templates(mcp_config, temp_dir):
+    """Test template discovery functionality."""
+    # Create template directories
+    projects_dir = temp_dir / "templates" / "projects"
+    components_dir = temp_dir / "templates" / "components"
+    projects_dir.mkdir(parents=True)
+    components_dir.mkdir(parents=True)
+
+    # Create a project template
+    project_template_dir = projects_dir / "test-project"
+    project_template_dir.mkdir()
+    template_json = project_template_dir / "template.json"
+    template_json.write_text('''{
+        "name": "test-project",
+        "description": "Test project template",
+        "version": "1.0.0",
+        "author": "Test Author",
+        "variables": {"project_name": "Test Project"}
+    }''')
+
+    files_dir = project_template_dir / "files"
+    files_dir.mkdir()
+    (files_dir / "README.md").write_text("# {{ project_name }}")
+
+    # Create a component template
+    component_template_dir = components_dir / "test-component"
+    component_template_dir.mkdir()
+    template_json = component_template_dir / "template.json"
+    template_json.write_text('''{
+        "name": "test-component",
+        "description": "Test component template",
+        "version": "1.0.0",
+        "author": "Test Author",
+        "variables": {"component_name": "TestComponent"}
+    }''')
+
+    files_dir = component_template_dir / "files"
+    files_dir.mkdir()
+    (files_dir / "component.py").write_text("class {{ component_name }}:\n    pass")
+
+    # Mock config to return our temp directory paths
+    mcp_config.get_template_path = lambda type_name: temp_dir / "templates" / type_name
+
+    manager = TemplateManager(mcp_config)
+    await manager.discover_templates()
+
+    # Verify templates were loaded
+    assert "test-project" in manager.project_templates
+    assert "test-component" in manager.component_templates
+
+    project_template = manager.project_templates["test-project"]
+    assert project_template.name == "test-project"
+    assert project_template.description == "Test project template"
+
+    component_template = manager.component_templates["test-component"]
+    assert component_template.name == "test-component"
+    assert component_template.description == "Test component template"
+
+
+@pytest.mark.asyncio
+async def test_template_manager_get_templates(test_config, temp_dir):
+    """Test getting templates by name."""
+    # Create a mock template
+    manager = TemplateManager(test_config)
+
+    # Test getting non-existent templates
+    assert await manager.get_project_template("non-existent") is None
+    assert await manager.get_component_template("non-existent") is None
+
+    # Add mock templates
+    project_template = AsyncMock()
+    project_template.name = "test-project"
+    manager.project_templates["test-project"] = project_template
+
+    component_template = AsyncMock()
+    component_template.name = "test-component"
+    manager.component_templates["test-component"] = component_template
+
+    # Test getting existing templates
+    assert await manager.get_project_template("test-project") == project_template
+    assert await manager.get_component_template("test-component") == component_template
+
+
+@pytest.mark.asyncio
+async def test_template_manager_list_templates(test_config):
+    """Test listing templates."""
+    manager = TemplateManager(test_config)
+
+    # Add mock templates
+    project_template = AsyncMock()
+    project_template.name = "test-project"
+    project_template.description = "Test project"
+    project_template.version = "1.0.0"
+    project_template.author = "Test Author"
+    manager.project_templates["test-project"] = project_template
+
+    component_template = AsyncMock()
+    component_template.name = "test-component"
+    component_template.description = "Test component"
+    component_template.version = "1.0.0"
+    component_template.author = "Test Author"
+    manager.component_templates["test-component"] = component_template
+
+    # Test listing project templates
+    projects = await manager.list_project_templates()
+    assert len(projects) == 1
+    assert projects[0]["name"] == "test-project"
+    assert projects[0]["description"] == "Test project"
+
+    # Test listing component templates
+    components = await manager.list_component_templates()
+    assert len(components) == 1
+    assert components[0]["name"] == "test-component"
+    assert components[0]["description"] == "Test component"
+
+
+@pytest.mark.asyncio
+async def test_template_manager_apply_templates(test_config, temp_dir):
+    """Test applying templates."""
+    manager = TemplateManager(test_config)
+
+    # Test applying non-existent template
+    with pytest.raises(Exception):  # Should raise TemplateError
+        await manager.apply_project_template("non-existent", temp_dir, {})
+
+    with pytest.raises(Exception):  # Should raise TemplateError
+        await manager.apply_component_template("non-existent", temp_dir, {})
+
+    # Add mock templates
+    project_template = AsyncMock()
+    manager.project_templates["test-project"] = project_template
+
+    component_template = AsyncMock()
+    manager.component_templates["test-component"] = component_template
+
+    # Test applying existing templates
+    variables = {"test": "value"}
+    await manager.apply_project_template("test-project", temp_dir, variables)
+    project_template.apply.assert_called_once()
+
+    await manager.apply_component_template("test-component", temp_dir, variables)
+    component_template.apply.assert_called_once() 

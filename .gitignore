@@ -1,3 +1,22 @@
+conanbuild.sh
+conanbuildenv-release-x86_64.sh
+conanbuildenv.sh
+conanrun.sh
+conanrunenv-release-x86_64.sh
+conanrunenv.sh
+deactivate_conanbuild.sh
+deactivate_conanbuildenv.sh
+deactivate_conanrun.sh
+deactivate_conanrunenv-release-x86_64.sh
+deactivate_conanrunenv.sh
+test_package/conanbuild.sh
+test_package/conanbuildenv.sh
+test_package/conanrun.sh
+test_package/conanrunenv.sh
+test_package/deactivate_conanbuild.sh
+test_package/deactivate_conanrun.sh
+test_package/deactivate_conanrunenv.sh
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

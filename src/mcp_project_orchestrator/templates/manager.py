@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Union, Any
 
 from ..core.base import BaseManager, BaseComponent
-from ..core.config import Config
+from ..core.config import MCPConfig
 from ..core.exceptions import TemplateError
 from .project import ProjectTemplate
 from .component import ComponentTemplate
@@ -18,7 +18,7 @@ from .component import ComponentTemplate
 class TemplateManager(BaseManager):
     """Manager for project and component templates."""
 
-    def __init__(self, config: Config):
+    def __init__(self, config: MCPConfig):
         """Initialize the template manager.
 
         Args:

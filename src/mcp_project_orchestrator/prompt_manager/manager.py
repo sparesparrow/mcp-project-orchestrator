@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional, Set
 import asyncio
 import json
 
-from ..core import Config
+from ..core import MCPConfig
 from .template import PromptTemplate, PromptCategory
 from .loader import PromptLoader
 
@@ -18,7 +18,7 @@ from .loader import PromptLoader
 class PromptManager:
     """Main class for managing prompt templates."""
     
-    def __init__(self, config: Config):
+    def __init__(self, config: MCPConfig):
         """Initialize the prompt manager.
         
         Args:

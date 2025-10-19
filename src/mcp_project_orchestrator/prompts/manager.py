@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Union, Any
 
 from ..core.base import BaseManager
-from ..core.config import Config
+from ..core.config import MCPConfig
 from ..core.exceptions import PromptError
 from .template import PromptTemplate
 from .category import PromptCategory
@@ -19,7 +19,7 @@ from .version import PromptVersion
 class PromptManager(BaseManager):
     """Manager for prompt templates."""
 
-    def __init__(self, config: Config):
+    def __init__(self, config: MCPConfig):
         """Initialize prompt manager.
 
         Args:
