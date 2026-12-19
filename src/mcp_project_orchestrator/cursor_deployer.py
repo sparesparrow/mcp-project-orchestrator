@@ -1,9 +1,9 @@
 """Deploy Cursor configuration to local repository (profile management pattern)"""
-from pathlib import Path
-from jinja2 import Template
-import platform
 import os
-import shutil
+from pathlib import Path
+
+from jinja2 import Template
+
 
 class CursorConfigDeployer:
     """Deploy Cursor configuration templates to local repository"""
@@ -18,7 +18,7 @@ class CursorConfigDeployer:
         """Deploy Cursor configuration to repository"""
         
         if self.cursor_dir.exists() and not force:
-            print(f"ℹ️  .cursor/ already exists. Use --force to overwrite.")
+            print("ℹ️  .cursor/ already exists. Use --force to overwrite.")
             return
         
         # Auto-detect platform if not specified

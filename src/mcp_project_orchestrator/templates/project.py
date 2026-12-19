@@ -5,10 +5,9 @@ loading, validation, and application.
 """
 
 import shutil
-from pathlib import Path
-from typing import Dict, Any, List, Optional, Callable
-import json
 import subprocess
+from pathlib import Path
+from typing import Any, Callable, Dict, List
 
 from jinja2 import Environment, FileSystemLoader, Template
 

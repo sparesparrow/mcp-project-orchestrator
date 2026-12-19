@@ -12,13 +12,10 @@ Usage:
     python3 setup_project.py
 """
 
-import os
-import sys
-import subprocess
 import json
-import importlib.util
+import subprocess
+import sys
 from pathlib import Path
-from typing import List, Dict, Any, Optional
 
 # Project root directory
 PROJECT_ROOT = Path("/home/sparrow/projects/mcp-project-orchestrator")

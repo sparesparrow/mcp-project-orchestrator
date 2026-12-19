@@ -6,13 +6,13 @@ discovery, loading, and management.
 
 import json
 from pathlib import Path
-from typing import Dict, List, Optional, Union, Any
+from typing import Any, Dict, List, Optional
 
 from ..core.base import BaseManager
 from ..core.config import Config
 from ..core.exceptions import PromptError
-from .template import PromptTemplate
 from .category import PromptCategory
+from .template import PromptTemplate
 from .version import PromptVersion
 
 

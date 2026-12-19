@@ -1,14 +1,11 @@
 """Tests for the Mermaid diagram generation system."""
 
-import pytest
-from pathlib import Path
 
 from mcp_project_orchestrator.mermaid import (
-    MermaidGenerator,
-    MermaidRenderer,
-    DiagramType,
     DiagramMetadata,
+    DiagramType,
 )
+
 
 def test_diagram_metadata():
     """Test diagram metadata creation and conversion."""

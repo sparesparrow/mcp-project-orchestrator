@@ -6,16 +6,17 @@ This script restructures the project directory by type and consumers,
 and creates Conan recipes for repositories without conanfile.
 """
 
-import os
-import shutil
 import json
-from pathlib import Path
-from typing import Dict, List, Any, Optional
+import shutil
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
+from typing import Dict
+
 
 class DirectoryType(Enum):
     """Types of directories for organization."""
+
     TEMPLATES = "templates"
     SCRIPTS = "scripts"
     CONFIGS = "configs"
@@ -24,8 +25,10 @@ class DirectoryType(Enum):
     MCP = "mcp"
     CONSUMERS = "consumers"
 
+
 class ConsumerType(Enum):
     """Types of consumers."""
+
     OPENSSL_TOOLS = "openssl-tools"
     OPENSSL_WORKFLOWS = "openssl-workflows"
     AWS_SIP_TRUNK = "aws-sip-trunk"
@@ -33,54 +36,58 @@ class ConsumerType(Enum):
     PRINTCAST_AGENT = "printcast-agent"
     ELEVENLABS_AGENTS = "elevenlabs-agents"
 
+
 @dataclass
 class DirectoryStructure:
     """Defines the new directory structure."""
+
     base_path: Path
     types: Dict[DirectoryType, Path]
     consumers: Dict[ConsumerType, Path]
 
+
 def create_directory_structure(base_path: Path) -> DirectoryStructure:
     """Create the new directory structure."""
-    
+
     # Base directories by type
     types = {
         DirectoryType.TEMPLATES: base_path / "templates",
-        DirectoryType.SCRIPTS: base_path / "scripts", 
+        DirectoryType.SCRIPTS: base_path / "scripts",
         DirectoryType.CONFIGS: base_path / "configs",
         DirectoryType.RECIPES: base_path / "recipes",
         DirectoryType.DOCS: base_path / "docs",
         DirectoryType.MCP: base_path / "mcp",
-        DirectoryType.CONSUMERS: base_path / "consumers"
+        DirectoryType.CONSUMERS: base_path / "consumers",
     }
-    
+
     # Consumer-specific directories
     consumers = {
         ConsumerType.OPENSSL_TOOLS: base_path / "consumers" / "openssl-tools",
-        ConsumerType.OPENSSL_WORKFLOWS: base_path / "consumers" / "openssl-workflows", 
+        ConsumerType.OPENSSL_WORKFLOWS: base_path / "consumers" / "openssl-workflows",
         ConsumerType.AWS_SIP_TRUNK: base_path / "consumers" / "aws-sip-trunk",
         ConsumerType.AUTOMOTIVE_CAMERA: base_path / "consumers" / "automotive-camera",
         ConsumerType.PRINTCAST_AGENT: base_path / "consumers" / "printcast-agent",
-        ConsumerType.ELEVENLABS_AGENTS: base_path / "consumers" / "elevenlabs-agents"
+        ConsumerType.ELEVENLABS_AGENTS: base_path / "consumers" / "elevenlabs-agents",
     }
-    
+
     # Create all directories
     for dir_path in list(types.values()) + list(consumers.values()):
         dir_path.mkdir(parents=True, exist_ok=True)
-    
+
     return DirectoryStructure(base_path, types, consumers)
+
 
 def restructure_by_type(structure: DirectoryStructure) -> None:
     """Restructure files by type."""
-    
+
     # Templates
     templates_src = [
         "templates/",
         "cursor-templates/",
         "data/prompts/templates/",
-        "mcp-project-orchestrator/openssl/"
+        "mcp-project-orchestrator/openssl/",
     ]
-    
+
     for src in templates_src:
         src_path = Path(src)
         if src_path.exists():
@@ -89,13 +96,10 @@ def restructure_by_type(structure: DirectoryStructure) -> None:
                 shutil.copytree(src_path, dest_path, dirs_exist_ok=True)
             else:
                 shutil.copy2(src_path, dest_path)
-    
+
     # Scripts
-    scripts_src = [
-        "scripts/",
-        "examples/"
-    ]
-    
+    scripts_src = ["scripts/", "examples/"]
+
     for src in scripts_src:
         src_path = Path(src)
         if src_path.exists():
@@ -104,15 +108,15 @@ def restructure_by_type(structure: DirectoryStructure) -> None:
                 shutil.copytree(src_path, dest_path, dirs_exist_ok=True)
             else:
                 shutil.copy2(src_path, dest_path)
-    
+
     # Configs
     configs_src = [
         "config/",
         "component_templates.json",
         "project_orchestration.json",
-        "project_templates.json"
+        "project_templates.json",
     ]
-    
+
     for src in configs_src:
         src_path = Path(src)
         if src_path.exists():
@@ -121,13 +125,10 @@ def restructure_by_type(structure: DirectoryStructure) -> None:
                 shutil.copytree(src_path, dest_path, dirs_exist_ok=True)
             else:
                 shutil.copy2(src_path, dest_path)
-    
+
     # MCP
-    mcp_src = [
-        "src/mcp_project_orchestrator/",
-        "mcp-project-orchestrator/"
-    ]
-    
+    mcp_src = ["src/mcp_project_orchestrator/", "mcp-project-orchestrator/"]
+
     for src in mcp_src:
         src_path = Path(src)
         if src_path.exists():
@@ -136,13 +137,10 @@ def restructure_by_type(structure: DirectoryStructure) -> None:
                 shutil.copytree(src_path, dest_path, dirs_exist_ok=True)
             else:
                 shutil.copy2(src_path, dest_path)
-    
+
     # Docs
-    docs_src = [
-        "docs/",
-        "*.md"
-    ]
-    
+    docs_src = ["docs/", "*.md"]
+
     for src in docs_src:
         if src.endswith("*.md"):
             # Copy all markdown files
@@ -158,72 +156,69 @@ def restructure_by_type(structure: DirectoryStructure) -> None:
                 else:
                     shutil.copy2(src_path, dest_path)
 
+
 def restructure_by_consumers(structure: DirectoryStructure) -> None:
     """Restructure files by consumers."""
-    
+
     # OpenSSL Tools (Python)
     openssl_tools_dest = structure.consumers[ConsumerType.OPENSSL_TOOLS]
     openssl_tools_dest.mkdir(parents=True, exist_ok=True)
-    
+
     # Copy OpenSSL-specific files
     openssl_files = [
         "src/mcp_project_orchestrator/openssl_tools_orchestration.py",
-        "src/mcp_project_orchestrator/openssl_orchestration_main.py", 
+        "src/mcp_project_orchestrator/openssl_orchestration_main.py",
         "src/mcp_project_orchestrator/fips_compliance.py",
-        "examples/openssl_tools_orchestration_example.py"
+        "examples/openssl_tools_orchestration_example.py",
     ]
-    
+
     for file_path in openssl_files:
         src = Path(file_path)
         if src.exists():
             dest = openssl_tools_dest / src.name
             shutil.copy2(src, dest)
-    
+
     # Create OpenSSL Tools structure
     (openssl_tools_dest / "src").mkdir(exist_ok=True)
     (openssl_tools_dest / "tests").mkdir(exist_ok=True)
     (openssl_tools_dest / "scripts").mkdir(exist_ok=True)
     (openssl_tools_dest / "configs").mkdir(exist_ok=True)
-    
+
     # OpenSSL Workflows (GitHub Actions YAML)
     openssl_workflows_dest = structure.consumers[ConsumerType.OPENSSL_WORKFLOWS]
     openssl_workflows_dest.mkdir(parents=True, exist_ok=True)
-    
+
     # Create workflow templates
-    workflow_templates = [
-        "ci-cd.yml",
-        "fips-validation.yml", 
-        "release.yml",
-        "security-scan.yml"
-    ]
-    
+    workflow_templates = ["ci-cd.yml", "fips-validation.yml", "release.yml", "security-scan.yml"]
+
     for workflow in workflow_templates:
         workflow_path = openssl_workflows_dest / workflow
         workflow_path.write_text(f"# {workflow} - Generated workflow template\n")
-    
+
     # AWS SIP Trunk
     aws_sip_dest = structure.consumers[ConsumerType.AWS_SIP_TRUNK]
     if Path("aws-sip-trunk/").exists():
         shutil.copytree("aws-sip-trunk/", aws_sip_dest, dirs_exist_ok=True)
-    
+
     # Automotive Camera
     automotive_dest = structure.consumers[ConsumerType.AUTOMOTIVE_CAMERA]
     if Path("automotive-camera-system/").exists():
         shutil.copytree("automotive-camera-system/", automotive_dest, dirs_exist_ok=True)
-    
+
     # Printcast Agent
     printcast_dest = structure.consumers[ConsumerType.PRINTCAST_AGENT]
     if Path("printcast-agent/").exists():
         shutil.copytree("printcast-agent/", printcast_dest, dirs_exist_ok=True)
-    
+
     # ElevenLabs Agents
     elevenlabs_dest = structure.consumers[ConsumerType.ELEVENLABS_AGENTS]
     if Path("elevenlabs-agents/").exists():
         shutil.copytree("elevenlabs-agents/", elevenlabs_dest, dirs_exist_ok=True)
 
+
 def create_conan_recipes(structure: DirectoryStructure) -> None:
     """Create Conan recipes for repositories without conanfile."""
-    
+
     # OpenSSL Tools Conan recipe
     openssl_tools_conanfile = structure.consumers[ConsumerType.OPENSSL_TOOLS] / "conanfile.py"
     openssl_tools_conanfile.write_text('''#!/usr/bin/env python3
@@ -311,9 +306,11 @@ class OpenSSLToolsConan(ConanFile):
         if self.options.fips_enabled:
             self.cpp_info.defines = ["FIPS_MODE=1"]
 ''')
-    
+
     # OpenSSL Workflows Conan recipe
-    openssl_workflows_conanfile = structure.consumers[ConsumerType.OPENSSL_WORKFLOWS] / "conanfile.py"
+    openssl_workflows_conanfile = (
+        structure.consumers[ConsumerType.OPENSSL_WORKFLOWS] / "conanfile.py"
+    )
     openssl_workflows_conanfile.write_text('''#!/usr/bin/env python3
 """
 Conan recipe for OpenSSL Workflows.
@@ -348,7 +345,7 @@ class OpenSSLWorkflowsConan(ConanFile):
     def package_info(self):
         self.cpp_info.bindirs = ["workflows", "scripts", "templates"]
 ''')
-    
+
     # AWS SIP Trunk Conan recipe
     aws_sip_conanfile = structure.consumers[ConsumerType.AWS_SIP_TRUNK] / "conanfile.py"
     aws_sip_conanfile.write_text('''#!/usr/bin/env python3
@@ -390,7 +387,7 @@ class AWSSIPTrunkConan(ConanFile):
     def package_info(self):
         self.cpp_info.bindirs = ["terraform", "config", "scripts", "tests", "src"]
 ''')
-    
+
     # Automotive Camera Conan recipe
     automotive_conanfile = structure.consumers[ConsumerType.AUTOMOTIVE_CAMERA] / "conanfile.py"
     automotive_conanfile.write_text('''#!/usr/bin/env python3
@@ -470,7 +467,7 @@ class AutomotiveCameraConan(ConanFile):
         if self.settings.os in ["Linux", "FreeBSD"]:
             self.cpp_info.system_libs = ["pthread"]
 ''')
-    
+
     # Printcast Agent Conan recipe
     printcast_conanfile = structure.consumers[ConsumerType.PRINTCAST_AGENT] / "conanfile.py"
     printcast_conanfile.write_text('''#!/usr/bin/env python3
@@ -517,7 +514,7 @@ class PrintcastAgentConan(ConanFile):
     def package_info(self):
         self.cpp_info.bindirs = ["src", "tests", "scripts", "config", "docker"]
 ''')
-    
+
     # ElevenLabs Agents Conan recipe
     elevenlabs_conanfile = structure.consumers[ConsumerType.ELEVENLABS_AGENTS] / "conanfile.py"
     elevenlabs_conanfile.write_text('''#!/usr/bin/env python3
@@ -561,12 +558,13 @@ class ElevenLabsAgentsConan(ConanFile):
         self.cpp_info.bindirs = ["config", "src", "docs"]
 ''')
 
+
 def create_cmake_files(structure: DirectoryStructure) -> None:
     """Create CMakeLists.txt files for C++ projects."""
-    
+
     # OpenSSL Tools CMakeLists.txt
     openssl_tools_cmake = structure.consumers[ConsumerType.OPENSSL_TOOLS] / "CMakeLists.txt"
-    openssl_tools_cmake.write_text('''cmake_minimum_required(VERSION 3.15)
+    openssl_tools_cmake.write_text("""cmake_minimum_required(VERSION 3.15)
 project(OpenSSLToolsOrchestrator VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -608,11 +606,11 @@ install(TARGETS openssl_tools_orchestrator
 )
 
 install(DIRECTORY include/ DESTINATION include)
-''')
-    
+""")
+
     # Automotive Camera CMakeLists.txt
     automotive_cmake = structure.consumers[ConsumerType.AUTOMOTIVE_CAMERA] / "CMakeLists.txt"
-    automotive_cmake.write_text('''cmake_minimum_required(VERSION 3.15)
+    automotive_cmake.write_text("""cmake_minimum_required(VERSION 3.15)
 project(AutomotiveCameraSystem VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -652,106 +650,127 @@ install(TARGETS automotive_camera
 )
 
 install(DIRECTORY include/ DESTINATION include)
-''')
+""")
+
 
 def create_package_manifests(structure: DirectoryStructure) -> None:
     """Create package manifests for each consumer."""
-    
+
     # OpenSSL Tools package manifest
     openssl_manifest = structure.consumers[ConsumerType.OPENSSL_TOOLS] / "package_manifest.json"
-    openssl_manifest.write_text(json.dumps({
-        "name": "openssl-tools-orchestrator",
-        "version": "0.2.0",
-        "type": "python",
-        "description": "OpenSSL Tools Orchestration with Agent Skills Integration",
-        "dependencies": [
-            "openssl>=3.1.0",
-            "zlib>=1.3.0",
-            "fastapi>=0.68.0",
-            "uvicorn>=0.15.0",
-            "pydantic>=1.8.2",
-            "pyyaml>=6.0",
-            "rich>=10.12.0",
-            "typer>=0.4.0"
-        ],
-        "build_system": "cmake",
-        "platforms": ["linux", "windows", "macos"],
-        "fips_support": True,
-        "features": [
-            "multi_platform_build",
-            "fips_compliance",
-            "ci_cd_automation",
-            "agent_skills_integration",
-            "security_validation"
-        ]
-    }, indent=2))
-    
+    openssl_manifest.write_text(
+        json.dumps(
+            {
+                "name": "openssl-tools-orchestrator",
+                "version": "0.2.0",
+                "type": "python",
+                "description": "OpenSSL Tools Orchestration with Agent Skills Integration",
+                "dependencies": [
+                    "openssl>=3.1.0",
+                    "zlib>=1.3.0",
+                    "fastapi>=0.68.0",
+                    "uvicorn>=0.15.0",
+                    "pydantic>=1.8.2",
+                    "pyyaml>=6.0",
+                    "rich>=10.12.0",
+                    "typer>=0.4.0",
+                ],
+                "build_system": "cmake",
+                "platforms": ["linux", "windows", "macos"],
+                "fips_support": True,
+                "features": [
+                    "multi_platform_build",
+                    "fips_compliance",
+                    "ci_cd_automation",
+                    "agent_skills_integration",
+                    "security_validation",
+                ],
+            },
+            indent=2,
+        )
+    )
+
     # OpenSSL Workflows package manifest
-    workflows_manifest = structure.consumers[ConsumerType.OPENSSL_WORKFLOWS] / "package_manifest.json"
-    workflows_manifest.write_text(json.dumps({
-        "name": "openssl-workflows",
-        "version": "0.2.0",
-        "type": "github_actions",
-        "description": "GitHub Actions workflows for OpenSSL development",
-        "workflows": [
-            "ci-cd.yml",
-            "fips-validation.yml",
-            "release.yml",
-            "security-scan.yml"
-        ],
-        "platforms": ["linux", "windows", "macos"],
-        "triggers": ["push", "pull_request", "workflow_dispatch", "schedule", "release", "tag"],
-        "features": [
-            "multi_platform_ci",
-            "fips_validation",
-            "security_scanning",
-            "automated_release",
-            "matrix_builds"
-        ]
-    }, indent=2))
+    workflows_manifest = (
+        structure.consumers[ConsumerType.OPENSSL_WORKFLOWS] / "package_manifest.json"
+    )
+    workflows_manifest.write_text(
+        json.dumps(
+            {
+                "name": "openssl-workflows",
+                "version": "0.2.0",
+                "type": "github_actions",
+                "description": "GitHub Actions workflows for OpenSSL development",
+                "workflows": [
+                    "ci-cd.yml",
+                    "fips-validation.yml",
+                    "release.yml",
+                    "security-scan.yml",
+                ],
+                "platforms": ["linux", "windows", "macos"],
+                "triggers": [
+                    "push",
+                    "pull_request",
+                    "workflow_dispatch",
+                    "schedule",
+                    "release",
+                    "tag",
+                ],
+                "features": [
+                    "multi_platform_ci",
+                    "fips_validation",
+                    "security_scanning",
+                    "automated_release",
+                    "matrix_builds",
+                ],
+            },
+            indent=2,
+        )
+    )
+
 
 def main():
     """Main function to restructure directories and create Conan recipes."""
-    
+
     print("🔄 Restructuring MCP Project Orchestrator directories...")
-    
+
     # Create new directory structure
     base_path = Path("restructured")
     structure = create_directory_structure(base_path)
-    
+
     print("📁 Created directory structure:")
     for dir_type, path in structure.types.items():
         print(f"  {dir_type.value}: {path}")
-    
+
     for consumer_type, path in structure.consumers.items():
         print(f"  {consumer_type.value}: {path}")
-    
+
     # Restructure by type
     print("\n📂 Restructuring by type...")
     restructure_by_type(structure)
-    
+
     # Restructure by consumers
     print("👥 Restructuring by consumers...")
     restructure_by_consumers(structure)
-    
+
     # Create Conan recipes
     print("📦 Creating Conan recipes...")
     create_conan_recipes(structure)
-    
+
     # Create CMake files
     print("🔨 Creating CMake files...")
     create_cmake_files(structure)
-    
+
     # Create package manifests
     print("📋 Creating package manifests...")
     create_package_manifests(structure)
-    
+
     print("\n✅ Directory restructuring completed!")
     print(f"📁 New structure created in: {base_path}")
-    
+
     # Create summary
     summary_path = base_path / "RESTRUCTURE_SUMMARY.md"
-    summary_content = f"""# Directory Restructure Summary
+    summary_content = """# Directory Restructure Summary
 
 ## New Structure
 
@@ -797,9 +816,10 @@ def main():
 3. Update build configurations
 4. Deploy to package repositories
 """
-    
+
     summary_path.write_text(summary_content)
     print(f"📄 Summary created: {summary_path}")
+
 
 if __name__ == "__main__":
     main()

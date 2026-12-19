@@ -4,7 +4,7 @@ This module provides the PromptCategory class that handles prompt categorization
 and organization.
 """
 
-from typing import Dict, List, Any, Optional
+from typing import Any, Dict, List, Optional
 
 
 class PromptCategory:

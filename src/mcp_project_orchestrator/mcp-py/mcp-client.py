@@ -1,14 +1,14 @@
 # client.py
 import asyncio
 import json
-from typing import Any, Dict, List, Optional
 import os
-import httpx
+from typing import Any, Dict, List, Optional
 from urllib.parse import urljoin
 
+import httpx
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-import mcp.types as types
+
 
 class MCPClient:
     """A flexible MCP client that supports both stdio and HTTP/SSE transports"""

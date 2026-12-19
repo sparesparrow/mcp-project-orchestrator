@@ -1,6 +1,5 @@
 """Test suite for MCP Project Orchestrator."""
 
-import pytest
 from pathlib import Path
 
 # Test data directory

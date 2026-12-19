@@ -1,6 +1,7 @@
+import os
+
 from conan import ConanFile
 from conan.tools.files import copy, save
-import os
 
 
 class MCPProjectOrchestratorConan(ConanFile):
@@ -38,19 +39,56 @@ class MCPProjectOrchestratorConan(ConanFile):
         package or execute the CLI through the provided launcher script.
         """
         # Licenses and docs
-        copy(self, "LICENSE", dst=os.path.join(self.package_folder, "licenses"), src=self.source_folder)
-        copy(self, "README.md", dst=os.path.join(self.package_folder, "res"), src=self.source_folder)
-        copy(self, "docs/*", dst=os.path.join(self.package_folder, "res", "docs"), src=self.source_folder)
+        copy(
+            self,
+            "LICENSE",
+            dst=os.path.join(self.package_folder, "licenses"),
+            src=self.source_folder,
+        )
+        copy(
+            self, "README.md", dst=os.path.join(self.package_folder, "res"), src=self.source_folder
+        )
+        copy(
+            self,
+            "docs/*",
+            dst=os.path.join(self.package_folder, "res", "docs"),
+            src=self.source_folder,
+        )
 
         # Python sources
         copy(self, "src/*", dst=os.path.join(self.package_folder, "python"), src=self.source_folder)
 
         # Configuration and data assets used at runtime
-        copy(self, "project_orchestration.json", dst=os.path.join(self.package_folder, "assets"), src=self.source_folder)
-        copy(self, "project_templates.json", dst=os.path.join(self.package_folder, "assets"), src=self.source_folder)
-        copy(self, "component_templates.json", dst=os.path.join(self.package_folder, "assets"), src=self.source_folder)
-        copy(self, "config/*", dst=os.path.join(self.package_folder, "assets", "config"), src=self.source_folder)
-        copy(self, "data/*", dst=os.path.join(self.package_folder, "assets", "data"), src=self.source_folder)
+        copy(
+            self,
+            "project_orchestration.json",
+            dst=os.path.join(self.package_folder, "assets"),
+            src=self.source_folder,
+        )
+        copy(
+            self,
+            "project_templates.json",
+            dst=os.path.join(self.package_folder, "assets"),
+            src=self.source_folder,
+        )
+        copy(
+            self,
+            "component_templates.json",
+            dst=os.path.join(self.package_folder, "assets"),
+            src=self.source_folder,
+        )
+        copy(
+            self,
+            "config/*",
+            dst=os.path.join(self.package_folder, "assets", "config"),
+            src=self.source_folder,
+        )
+        copy(
+            self,
+            "data/*",
+            dst=os.path.join(self.package_folder, "assets", "data"),
+            src=self.source_folder,
+        )
 
         # Simple launcher script to run the server via CLI
         bin_dir = os.path.join(self.package_folder, "bin")
@@ -74,4 +112,3 @@ exec python -m mcp_project_orchestrator.fastmcp "$@"
         # Make available in consumers' run environment when using VirtualRunEnv
         self.runenv_info.append_path("PYTHONPATH", pythonpath)
         self.runenv_info.append_path("PATH", bindir)
-

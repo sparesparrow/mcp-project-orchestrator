@@ -6,13 +6,13 @@ loading, and management of project and component templates.
 
 import json
 from pathlib import Path
-from typing import Dict, List, Optional, Union, Any
+from typing import Any, Dict, List, Optional, Union
 
-from ..core.base import BaseManager, BaseComponent
+from ..core.base import BaseManager
 from ..core.config import Config
 from ..core.exceptions import TemplateError
-from .project import ProjectTemplate
 from .component import ComponentTemplate
+from .project import ProjectTemplate
 
 
 class TemplateManager(BaseManager):

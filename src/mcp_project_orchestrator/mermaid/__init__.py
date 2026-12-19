@@ -6,7 +6,7 @@ This module provides diagram generation and rendering capabilities.
 
 from .generator import MermaidGenerator
 from .renderer import MermaidRenderer
-from .types import DiagramType, DiagramMetadata
+from .types import DiagramMetadata, DiagramType
 
 __all__ = [
     "MermaidGenerator",

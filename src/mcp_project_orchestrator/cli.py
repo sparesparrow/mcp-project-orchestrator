@@ -1,6 +1,8 @@
 """Main CLI entry point for MCP Project Orchestrator."""
 import click
+
 from .commands.openssl_cli import create_openssl_project, deploy_cursor
+
 
 @click.group()
 def cli():

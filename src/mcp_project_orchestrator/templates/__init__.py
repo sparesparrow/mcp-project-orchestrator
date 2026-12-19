@@ -10,8 +10,8 @@ This package exposes a simple template API used in tests:
 from pathlib import Path
 from typing import Dict, List, Optional, Union
 
-from .types import TemplateType, TemplateCategory, TemplateMetadata, TemplateFile
 from .base import BaseTemplate
+from .types import TemplateCategory, TemplateFile, TemplateMetadata, TemplateType
 
 
 class ProjectTemplate(BaseTemplate):
@@ -32,10 +32,16 @@ class ProjectTemplate(BaseTemplate):
 
         for file in self.files:
             # Strip .jinja2 extension for output filename
-            dest_path = file.path.replace('.jinja2', '') if file.path.endswith('.jinja2') else file.path
+            dest_path = (
+                file.path.replace(".jinja2", "") if file.path.endswith(".jinja2") else file.path
+            )
             dest = project_root / dest_path
             dest.parent.mkdir(parents=True, exist_ok=True)
-            content = self.substitute_variables_jinja2(file.content) if file.path.endswith(".jinja2") else self.substitute_variables(file.content)
+            content = (
+                self.substitute_variables_jinja2(file.content)
+                if file.path.endswith(".jinja2")
+                else self.substitute_variables(file.content)
+            )
             dest.write_text(content)
 
 
@@ -55,7 +61,11 @@ class ComponentTemplate(BaseTemplate):
             file_path = self.substitute_variables(file.path)
             dest = target_path / file_path
             dest.parent.mkdir(parents=True, exist_ok=True)
-            content = self.substitute_variables_jinja2(file.content) if file.path.endswith(".jinja2") else self.substitute_variables(file.content)
+            content = (
+                self.substitute_variables_jinja2(file.content)
+                if file.path.endswith(".jinja2")
+                else self.substitute_variables(file.content)
+            )
             dest.write_text(content)
 
 
@@ -100,7 +110,14 @@ class TemplateManager:
     def list_templates(self, template_type: Optional[TemplateType] = None) -> List[str]:
         if template_type is None:
             return list(self._templates.keys())
-        return [name for name, t in self._templates.items() if isinstance(t, ProjectTemplate) and template_type == TemplateType.PROJECT or isinstance(t, ComponentTemplate) and template_type == TemplateType.COMPONENT]
+        return [
+            name
+            for name, t in self._templates.items()
+            if isinstance(t, ProjectTemplate)
+            and template_type == TemplateType.PROJECT
+            or isinstance(t, ComponentTemplate)
+            and template_type == TemplateType.COMPONENT
+        ]
 
     def get_template(self, name: str) -> Optional[BaseTemplate]:
         return self._templates.get(name)

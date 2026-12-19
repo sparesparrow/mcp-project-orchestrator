@@ -7,43 +7,42 @@ integrating all the Skills-enabled capabilities for comprehensive project manage
 """
 
 import asyncio
-import json
 import logging
 import sys
-from typing import Dict, List, Any, Optional
-from pathlib import Path
+from typing import Any, Dict, List
 
-from .skills_enabled_mcp import SkillsEnabledMCPServer
 from .openssl_tools_orchestration import (
-    OpenSSLToolsOrchestrator,
+    BuildPlatform,
+    CursorExecutionMode,
     OpenSSLProjectContext,
     OpenSSLProjectType,
-    BuildPlatform,
-    CursorExecutionMode
+    OpenSSLToolsOrchestrator,
 )
+from .skills_enabled_mcp import SkillsEnabledMCPServer
 
 logger = logging.getLogger(__name__)
+
 
 class OpenSSLOrchestrationMain:
     """
     Main orchestration class for OpenSSL tools development.
-    
+
     This class integrates all the Skills-enabled capabilities to provide
     comprehensive orchestration for OpenSSL projects.
     """
-    
+
     def __init__(self):
         self.mcp_server = SkillsEnabledMCPServer("OpenSSL Tools Orchestrator")
         self.openssl_orchestrator = OpenSSLToolsOrchestrator()
-        
+
         # Register OpenSSL-specific tools
         self._register_openssl_tools()
-        
+
         logger.info("Initialized OpenSSL Orchestration Main")
-    
+
     def _register_openssl_tools(self) -> None:
         """Register OpenSSL-specific MCP tools."""
-        
+
         @self.mcp_server.tool()
         async def orchestrate_openssl_tools_project(
             project_type: str,
@@ -52,10 +51,10 @@ class OpenSSLOrchestrationMain:
             fips_required: bool = False,
             ci_cd_enabled: bool = True,
             testing_framework: str = "pytest",
-            execution_mode: str = "autonomous"
+            execution_mode: str = "autonomous",
         ) -> Dict[str, Any]:
             """Orchestrate complete OpenSSL tools project setup."""
-            
+
             try:
                 # Create project context
                 context = OpenSSLProjectContext(
@@ -66,17 +65,16 @@ class OpenSSLOrchestrationMain:
                     ci_cd_enabled=ci_cd_enabled,
                     testing_framework=testing_framework,
                     build_tools=["cmake", "make", "gcc", "clang"],
-                    dependencies=["openssl", "zlib", "libssl-dev"]
+                    dependencies=["openssl", "zlib", "libssl-dev"],
                 )
-                
+
                 # Execute orchestration
                 result = await self.openssl_orchestrator.orchestrate_openssl_tools_project(
-                    context,
-                    CursorExecutionMode(execution_mode)
+                    context, CursorExecutionMode(execution_mode)
                 )
-                
+
                 return result
-                
+
             except Exception as e:
                 logger.error(f"Error in OpenSSL tools orchestration: {e}")
                 return {
@@ -90,21 +88,21 @@ class OpenSSLOrchestrationMain:
                     "fips_framework": {"success": False},
                     "cursor_orchestration": False,
                     "execution_time": 0.0,
-                    "artifacts": {}
+                    "artifacts": {},
                 }
-        
+
         @self.mcp_server.tool()
         async def create_openssl_ci_workflow(
             project_name: str,
             platforms: List[str],
             fips_enabled: bool = False,
-            triggers: List[str] = None
+            triggers: List[str] = None,
         ) -> Dict[str, Any]:
             """Create GitHub Actions CI workflow for OpenSSL project."""
-            
+
             try:
                 from .openssl_tools_orchestration import OpenSSLWorkflowConfig, WorkflowTrigger
-                
+
                 # Create workflow configuration
                 workflow_config = OpenSSLWorkflowConfig(
                     name=f"{project_name} CI/CD",
@@ -116,22 +114,22 @@ class OpenSSLOrchestrationMain:
                         {"name": "Setup Python", "uses": "actions/setup-python@v4"},
                         {"name": "Install Dependencies", "run": "pip install -r requirements.txt"},
                         {"name": "Run Tests", "run": "pytest"},
-                        {"name": "Build", "run": "./scripts/build.sh"}
-                    ]
+                        {"name": "Build", "run": "./scripts/build.sh"},
+                    ],
                 )
-                
+
                 # Generate workflow YAML
                 workflow_generator = self.openssl_orchestrator.workflow_generator
                 yaml_content = await workflow_generator.generate_workflow_yaml(workflow_config)
-                
+
                 return {
                     "success": True,
                     "workflow_yaml": yaml_content,
                     "workflow_name": workflow_config.name,
                     "platforms": platforms,
-                    "triggers": triggers or ["push", "pull_request"]
+                    "triggers": triggers or ["push", "pull_request"],
                 }
-                
+
             except Exception as e:
                 logger.error(f"Error creating CI workflow: {e}")
                 return {
@@ -140,23 +138,22 @@ class OpenSSLOrchestrationMain:
                     "workflow_yaml": "",
                     "workflow_name": "",
                     "platforms": [],
-                    "triggers": []
+                    "triggers": [],
                 }
-        
+
         @self.mcp_server.tool()
         async def validate_openssl_fips_compliance(
-            code_changes: List[str],
-            fips_context: Dict[str, Any]
+            code_changes: List[str], fips_context: Dict[str, Any]
         ) -> Dict[str, Any]:
             """Validate OpenSSL code against FIPS 140-3 requirements."""
-            
+
             try:
                 # Use the FIPS compliance validator
                 fips_validator = self.openssl_orchestrator.fips_validator
                 validation_result = await fips_validator.validate_crypto_changes(
                     code_changes, fips_context
                 )
-                
+
                 return {
                     "success": True,
                     "compliant": validation_result.compliant,
@@ -166,16 +163,16 @@ class OpenSSLOrchestrationMain:
                             "severity": v.severity,
                             "message": v.message,
                             "line_number": v.line_number,
-                            "fix_suggestion": v.fix_suggestion
+                            "fix_suggestion": v.fix_suggestion,
                         }
                         for v in validation_result.violations
                     ],
                     "recommendations": validation_result.recommendations,
                     "security_assessment": validation_result.security_assessment,
                     "certification_impact": validation_result.certification_impact,
-                    "execution_time": validation_result.execution_time
+                    "execution_time": validation_result.execution_time,
                 }
-                
+
             except Exception as e:
                 logger.error(f"Error in FIPS compliance validation: {e}")
                 return {
@@ -186,50 +183,51 @@ class OpenSSLOrchestrationMain:
                     "recommendations": [],
                     "security_assessment": {},
                     "certification_impact": "unknown",
-                    "execution_time": 0.0
+                    "execution_time": 0.0,
                 }
-        
+
         @self.mcp_server.tool()
         async def build_openssl_for_platforms(
-            platforms: List[str],
-            fips_enabled: bool = False
+            platforms: List[str], fips_enabled: bool = False
         ) -> Dict[str, Any]:
             """Build OpenSSL for multiple platforms."""
-            
+
             try:
-                from .openssl_tools_orchestration import OpenSSLBuildManager, BuildPlatform
-                
+                from .openssl_tools_orchestration import BuildPlatform, OpenSSLBuildManager
+
                 build_manager = OpenSSLBuildManager()
                 build_results = []
-                
+
                 for platform_str in platforms:
                     platform = BuildPlatform(platform_str)
                     result = await build_manager.build_openssl(platform, fips_enabled)
-                    
-                    build_results.append({
-                        "platform": platform.value,
-                        "success": result.success,
-                        "build_time": result.build_time,
-                        "artifacts": result.artifacts,
-                        "test_results": result.test_results,
-                        "fips_validation": result.fips_validation,
-                        "security_scan": result.security_scan,
-                        "errors": result.errors,
-                        "warnings": result.warnings
-                    })
-                
+
+                    build_results.append(
+                        {
+                            "platform": platform.value,
+                            "success": result.success,
+                            "build_time": result.build_time,
+                            "artifacts": result.artifacts,
+                            "test_results": result.test_results,
+                            "fips_validation": result.fips_validation,
+                            "security_scan": result.security_scan,
+                            "errors": result.errors,
+                            "warnings": result.warnings,
+                        }
+                    )
+
                 # Calculate overall success
                 all_successful = all(result["success"] for result in build_results)
                 total_build_time = sum(result["build_time"] for result in build_results)
-                
+
                 return {
                     "success": all_successful,
                     "platforms": platforms,
                     "build_results": build_results,
                     "total_build_time": total_build_time,
-                    "fips_enabled": fips_enabled
+                    "fips_enabled": fips_enabled,
                 }
-                
+
             except Exception as e:
                 logger.error(f"Error building OpenSSL: {e}")
                 return {
@@ -238,36 +236,32 @@ class OpenSSLOrchestrationMain:
                     "platforms": platforms,
                     "build_results": [],
                     "total_build_time": 0.0,
-                    "fips_enabled": fips_enabled
+                    "fips_enabled": fips_enabled,
                 }
-        
+
         @self.mcp_server.tool()
         async def create_openssl_release(
-            version: str,
-            platforms: List[str],
-            fips_enabled: bool = False
+            version: str, platforms: List[str], fips_enabled: bool = False
         ) -> Dict[str, Any]:
             """Create OpenSSL release for multiple platforms."""
-            
+
             try:
-                from .openssl_tools_orchestration import OpenSSLReleaseManager, BuildPlatform
-                
+                from .openssl_tools_orchestration import BuildPlatform, OpenSSLReleaseManager
+
                 release_manager = OpenSSLReleaseManager()
                 platform_enums = [BuildPlatform(p) for p in platforms]
-                
-                result = await release_manager.create_release(
-                    version, platform_enums, fips_enabled
-                )
-                
+
+                result = await release_manager.create_release(version, platform_enums, fips_enabled)
+
                 return {
                     "success": result["success"],
                     "version": result["version"],
                     "platforms": result["platforms"],
                     "artifacts": result["artifacts"],
                     "build_results": result["build_results"],
-                    "error": result.get("error")
+                    "error": result.get("error"),
                 }
-                
+
             except Exception as e:
                 logger.error(f"Error creating OpenSSL release: {e}")
                 return {
@@ -276,42 +270,48 @@ class OpenSSLOrchestrationMain:
                     "version": version,
                     "platforms": platforms,
                     "artifacts": [],
-                    "build_results": []
+                    "build_results": [],
                 }
-        
+
         @self.mcp_server.tool()
         async def get_openssl_skills_catalog() -> Dict[str, Any]:
             """Get catalog of available OpenSSL Skills."""
-            
+
             try:
                 skills_catalog = []
-                
-                for skill_id, skill in self.openssl_orchestrator.skills_registry.skill_index.items():
-                    skills_catalog.append({
-                        "skill_id": skill.skill_id,
-                        "name": skill.name,
-                        "description": skill.description,
-                        "skill_type": skill.skill_type.value,
-                        "priority": skill.priority.value,
-                        "triggers": skill.triggers,
-                        "tags": skill.tags,
-                        "verification_required": skill.verification_required,
-                        "auto_compose": skill.auto_compose,
-                        "progressive_files": skill.progressive_files
-                    })
-                
+
+                for skill in self.openssl_orchestrator.skills_registry.skill_index.values():
+                    skills_catalog.append(
+                        {
+                            "skill_id": skill.skill_id,
+                            "name": skill.name,
+                            "description": skill.description,
+                            "skill_type": skill.skill_type.value,
+                            "priority": skill.priority.value,
+                            "triggers": skill.triggers,
+                            "tags": skill.tags,
+                            "verification_required": skill.verification_required,
+                            "auto_compose": skill.auto_compose,
+                            "progressive_files": skill.progressive_files,
+                        }
+                    )
+
                 return {
                     "success": True,
                     "skills": skills_catalog,
                     "total_count": len(skills_catalog),
                     "categories": {
-                        "orchestration": len([s for s in skills_catalog if s["skill_type"] == "orchestration"]),
+                        "orchestration": len(
+                            [s for s in skills_catalog if s["skill_type"] == "orchestration"]
+                        ),
                         "fips": len([s for s in skills_catalog if s["skill_type"] == "fips"]),
                         "testing": len([s for s in skills_catalog if s["skill_type"] == "testing"]),
-                        "deployment": len([s for s in skills_catalog if s["skill_type"] == "deployment"])
-                    }
+                        "deployment": len(
+                            [s for s in skills_catalog if s["skill_type"] == "deployment"]
+                        ),
+                    },
                 }
-                
+
             except Exception as e:
                 logger.error(f"Error getting OpenSSL skills catalog: {e}")
                 return {
@@ -319,13 +319,13 @@ class OpenSSLOrchestrationMain:
                     "error": str(e),
                     "skills": [],
                     "total_count": 0,
-                    "categories": {}
+                    "categories": {},
                 }
-    
+
     async def run_server(self) -> None:
         """Run the OpenSSL orchestration server."""
         logger.info("Starting OpenSSL Tools Orchestration Server")
-        
+
         try:
             # Start the MCP server
             await self.mcp_server.run()
@@ -337,19 +337,20 @@ class OpenSSLOrchestrationMain:
         finally:
             logger.info("OpenSSL Tools Orchestration Server stopped")
 
+
 def main() -> None:
     """Main entry point for OpenSSL orchestration."""
-    
+
     # Set up logging
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-        handlers=[logging.StreamHandler()]
+        handlers=[logging.StreamHandler()],
     )
-    
+
     # Create and run the orchestration main
     orchestration_main = OpenSSLOrchestrationMain()
-    
+
     try:
         asyncio.run(orchestration_main.run_server())
     except KeyboardInterrupt:
@@ -358,6 +359,7 @@ def main() -> None:
     except Exception as e:
         logger.error(f"Fatal error: {e}")
         sys.exit(1)
+
 
 if __name__ == "__main__":
     main()

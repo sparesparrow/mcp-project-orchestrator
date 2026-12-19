@@ -6,12 +6,13 @@ This module provides a lightweight MCP server that handles communication
 with MCP clients like Claude Desktop, exposing project orchestration
 capabilities through the Model Context Protocol.
 """
-import sys
-import signal
-import logging
 import json
+import logging
+import signal
+import sys
 import time
-from typing import Any, Optional, Callable
+from typing import Any, Callable, Optional
+
 from dotenv import load_dotenv
 
 # Load environment variables from .env file

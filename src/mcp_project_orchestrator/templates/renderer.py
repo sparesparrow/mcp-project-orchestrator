@@ -4,9 +4,9 @@ This module provides the TemplateRenderer class that handles template rendering
 using Jinja2, with support for custom filters and extensions.
 """
 
-from pathlib import Path
-from typing import Dict, Any, Optional, Union
 import re
+from pathlib import Path
+from typing import Any, Dict, Optional, Union
 
 from jinja2 import Environment, FileSystemLoader, Template, select_autoescape
 
@@ -66,7 +66,7 @@ class TemplateRenderer:
             template = Template(template_str, environment=self.env)
             return template.render(**context)
         except Exception as e:
-            raise TemplateError(f"Failed to render template string: {str(e)}")
+            raise TemplateError(f"Failed to render template string: {str(e)}") from e
 
     def render_file(self, template_path: Union[str, Path], context: Dict[str, Any]) -> str:
         """Render a template file with context.
@@ -90,7 +90,7 @@ class TemplateRenderer:
         except Exception as e:
             raise TemplateError(
                 f"Failed to render template file {template_path}: {str(e)}"
-            )
+            ) from e
 
     @staticmethod
     def _to_camel_case(s: str) -> str:

@@ -4,7 +4,7 @@ This module provides the PromptVersion class that handles version information
 for prompts, following semantic versioning principles.
 """
 
-from typing import Dict, Any
+from typing import Any, Dict
 
 
 class PromptVersion:

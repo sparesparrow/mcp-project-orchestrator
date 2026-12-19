@@ -8,40 +8,41 @@ with Agent Skills integration.
 """
 
 import asyncio
-import json
 import logging
-import yaml
-from typing import Dict, List, Any, Optional, Tuple
-from pathlib import Path
 from dataclasses import dataclass, field
 from enum import Enum
-import subprocess
-import tempfile
-from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any, Dict, List
 
-from .skills_registry import SkillsRegistry, ProjectContext, SkillComposition
 from .cursor_integration import CursorAgentOrchestrator, CursorExecutionMode
 from .fips_compliance import FIPSComplianceValidator, FIPSValidationLevel
+from .skills_registry import ProjectContext, SkillComposition, SkillsRegistry
 
 logger = logging.getLogger(__name__)
 
+
 class OpenSSLProjectType(Enum):
     """Types of OpenSSL projects."""
+
     MAIN_OPENSSL = "main_openssl"
     OPENSSL_TOOLS = "openssl_tools"
     FIPS_MODULE = "fips_module"
     TESTING_FRAMEWORK = "testing_framework"
     CI_CD_PIPELINE = "ci_cd_pipeline"
 
+
 class BuildPlatform(Enum):
     """Supported build platforms."""
+
     LINUX_GCC11 = "linux-gcc11"
     WINDOWS_MSVC193 = "windows-msvc193"
     MACOS_ARM64 = "macos-arm64"
     MACOS_X86_64 = "macos-x86_64"
 
+
 class WorkflowTrigger(Enum):
     """GitHub Actions workflow triggers."""
+
     PUSH = "push"
     PULL_REQUEST = "pull_request"
     WORKFLOW_DISPATCH = "workflow_dispatch"
@@ -50,9 +51,11 @@ class WorkflowTrigger(Enum):
     TAG = "tag"
     REPOSITORY_DISPATCH = "repository_dispatch"
 
+
 @dataclass
 class OpenSSLProjectContext:
     """Context for OpenSSL project orchestration."""
+
     project_type: OpenSSLProjectType
     repository_url: str
     target_platforms: List[BuildPlatform]
@@ -64,9 +67,11 @@ class OpenSSLProjectContext:
     security_level: str = "high"
     compliance_requirements: List[str] = field(default_factory=lambda: ["FIPS-140-3", "SOC2"])
 
+
 @dataclass
 class OpenSSLWorkflowConfig:
     """Configuration for OpenSSL workflow orchestration."""
+
     name: str
     description: str
     triggers: List[WorkflowTrigger]
@@ -76,9 +81,11 @@ class OpenSSLWorkflowConfig:
     artifacts: List[str] = field(default_factory=list)
     notifications: Dict[str, Any] = field(default_factory=dict)
 
+
 @dataclass
 class OpenSSLBuildResult:
     """Result of OpenSSL build orchestration."""
+
     success: bool
     platform: BuildPlatform
     build_time: float
@@ -89,14 +96,15 @@ class OpenSSLBuildResult:
     errors: List[str] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
 
+
 class OpenSSLToolsOrchestrator:
     """
     Orchestrates OpenSSL tools development and CI/CD workflows.
-    
+
     This orchestrator integrates with the sparesparrow/openssl-tools repository
     to provide comprehensive automation for build, test, and release processes.
     """
-    
+
     def __init__(self):
         self.skills_registry = SkillsRegistry()
         self.cursor_orchestrator = CursorAgentOrchestrator()
@@ -104,15 +112,15 @@ class OpenSSLToolsOrchestrator:
         self.workflow_generator = OpenSSLWorkflowGenerator()
         self.build_manager = OpenSSLBuildManager()
         self.release_manager = OpenSSLReleaseManager()
-        
+
         # Load OpenSSL-specific skills
         self._load_openssl_skills()
-        
+
         logger.info("Initialized OpenSSL Tools Orchestrator")
-    
+
     def _load_openssl_skills(self) -> None:
         """Load OpenSSL-specific skills into the registry."""
-        
+
         openssl_skills = [
             {
                 "skill_id": "openssl-build-orchestration",
@@ -125,8 +133,8 @@ class OpenSSLToolsOrchestrator:
                 "progressive_files": {
                     "BUILD_GUIDE.md": "Comprehensive build instructions",
                     "platforms/": "Platform-specific build configurations",
-                    "scripts/": "Build automation scripts"
-                }
+                    "scripts/": "Build automation scripts",
+                },
             },
             {
                 "skill_id": "openssl-fips-validation",
@@ -140,8 +148,8 @@ class OpenSSLToolsOrchestrator:
                 "progressive_files": {
                     "FIPS_VALIDATION.md": "FIPS validation procedures",
                     "tests/": "FIPS self-tests and validation scripts",
-                    "compliance/": "Compliance documentation and checklists"
-                }
+                    "compliance/": "Compliance documentation and checklists",
+                },
             },
             {
                 "skill_id": "openssl-ci-cd-pipeline",
@@ -154,8 +162,8 @@ class OpenSSLToolsOrchestrator:
                 "progressive_files": {
                     "CI_CD_GUIDE.md": "CI/CD pipeline documentation",
                     "workflows/": "GitHub Actions workflow definitions",
-                    "scripts/": "CI/CD automation scripts"
-                }
+                    "scripts/": "CI/CD automation scripts",
+                },
             },
             {
                 "skill_id": "openssl-testing-framework",
@@ -168,8 +176,8 @@ class OpenSSLToolsOrchestrator:
                 "progressive_files": {
                     "TESTING_GUIDE.md": "Testing framework documentation",
                     "tests/": "Test suites and test cases",
-                    "coverage/": "Code coverage analysis and reports"
-                }
+                    "coverage/": "Code coverage analysis and reports",
+                },
             },
             {
                 "skill_id": "openssl-release-management",
@@ -182,15 +190,15 @@ class OpenSSLToolsOrchestrator:
                 "progressive_files": {
                     "RELEASE_GUIDE.md": "Release management procedures",
                     "releases/": "Release artifacts and documentation",
-                    "versioning/": "Version management and changelog"
-                }
-            }
+                    "versioning/": "Version management and changelog",
+                },
+            },
         ]
-        
+
         # Add skills to registry
         for skill_data in openssl_skills:
-            from .skills_registry import SkillMetadata, SkillType, SkillPriority
-            
+            from .skills_registry import SkillMetadata, SkillPriority, SkillType
+
             skill = SkillMetadata(
                 skill_id=skill_data["skill_id"],
                 name=skill_data["name"],
@@ -200,19 +208,19 @@ class OpenSSLToolsOrchestrator:
                 triggers=skill_data["triggers"],
                 tags=skill_data["tags"],
                 progressive_files=skill_data.get("progressive_files", {}),
-                verification_required=skill_data.get("verification_required", False)
+                verification_required=skill_data.get("verification_required", False),
             )
-            
+
             self.skills_registry.skill_index[skill.skill_id] = skill
             self.skills_registry.discovery_engine.skill_index[skill.skill_id] = skill
-    
+
     async def orchestrate_openssl_tools_project(
         self,
         project_context: OpenSSLProjectContext,
-        execution_mode: CursorExecutionMode = CursorExecutionMode.AUTONOMOUS
+        execution_mode: CursorExecutionMode = CursorExecutionMode.AUTONOMOUS,
     ) -> Dict[str, Any]:
         """Orchestrate complete OpenSSL tools project setup."""
-        
+
         try:
             # Create project context for Skills discovery
             context = ProjectContext(
@@ -224,27 +232,27 @@ class OpenSSLToolsOrchestrator:
                 objectives=["Security", "Performance", "Compliance", "Maintainability"],
                 security_level=project_context.security_level,
                 fips_required=project_context.fips_required,
-                platform_targets=[p.value for p in project_context.target_platforms]
+                platform_targets=[p.value for p in project_context.target_platforms],
             )
-            
+
             # Discover and compose Skills
             skill_composition = await self.skills_registry.discover_and_compose_skills(context)
-            
+
             # Create project directory structure
             project_path = await self._create_openssl_project_structure(project_context)
-            
+
             # Generate GitHub Actions workflows
             workflows = await self._generate_github_workflows(project_context, skill_composition)
-            
+
             # Generate build configurations
             build_configs = await self._generate_build_configurations(project_context)
-            
+
             # Generate testing framework
             testing_framework = await self._generate_testing_framework(project_context)
-            
+
             # Generate FIPS compliance framework
             fips_framework = await self._generate_fips_framework(project_context)
-            
+
             # Deploy Skills to Cursor
             skills_manifest = {
                 "skills": [
@@ -255,20 +263,21 @@ class OpenSSLToolsOrchestrator:
                         "skill_type": skill.skill_type.value,
                         "triggers": skill.triggers,
                         "tags": skill.tags,
-                        "progressive_files": skill.progressive_files
+                        "progressive_files": skill.progressive_files,
                     }
                     for skill in skill_composition.skills
                 ]
             }
-            
+
             # Execute Cursor orchestration
             cursor_result = await self.cursor_orchestrator.execute_autonomous_orchestration(
-                project_path, {
+                project_path,
+                {
                     "phases": self._create_orchestration_phases(project_context, skill_composition),
-                    "skills_manifest": skills_manifest
-                }
+                    "skills_manifest": skills_manifest,
+                },
             )
-            
+
             return {
                 "success": True,
                 "project_path": str(project_path),
@@ -283,10 +292,10 @@ class OpenSSLToolsOrchestrator:
                     "workflows": workflows,
                     "build_configs": build_configs,
                     "testing_framework": testing_framework,
-                    "fips_framework": fips_framework
-                }
+                    "fips_framework": fips_framework,
+                },
             }
-            
+
         except Exception as e:
             logger.error(f"Error in OpenSSL tools orchestration: {e}")
             return {
@@ -300,35 +309,39 @@ class OpenSSLToolsOrchestrator:
                 "fips_framework": {"success": False},
                 "cursor_orchestration": False,
                 "execution_time": 0.0,
-                "artifacts": {}
+                "artifacts": {},
             }
-    
+
     def _extract_openssl_requirements(self, context: OpenSSLProjectContext) -> List[str]:
         """Extract requirements from OpenSSL project context."""
         requirements = []
-        
+
         if context.fips_required:
             requirements.append("FIPS 140-3 compliance")
-        
+
         if context.ci_cd_enabled:
             requirements.append("CI/CD pipeline automation")
-        
-        requirements.extend([
-            f"Multi-platform support ({', '.join([p.value for p in context.target_platforms])})",
-            "Comprehensive testing framework",
-            "Security validation and scanning",
-            "Automated build and release management"
-        ])
-        
+
+        requirements.extend(
+            [
+                "Multi-platform support ("
+                + ", ".join(p.value for p in context.target_platforms)
+                + ")",
+                "Comprehensive testing framework",
+                "Security validation and scanning",
+                "Automated build and release management",
+            ]
+        )
+
         return requirements
-    
+
     async def _create_openssl_project_structure(self, context: OpenSSLProjectContext) -> Path:
         """Create OpenSSL project directory structure."""
-        
+
         project_name = f"openssl-tools-{context.project_type.value}"
         project_path = Path(f"./projects/{project_name}")
         project_path.mkdir(parents=True, exist_ok=True)
-        
+
         # Create directory structure
         directories = [
             ".github/workflows",
@@ -340,31 +353,34 @@ class OpenSSLToolsOrchestrator:
             "releases",
             "fips",
             "compliance",
-            ".cursor/skills"
+            ".cursor/skills",
         ]
-        
+
         for directory in directories:
             (project_path / directory).mkdir(parents=True, exist_ok=True)
-        
+
         # Create basic project files
         await self._create_project_files(project_path, context)
-        
+
         return project_path
-    
-    async def _create_project_files(self, project_path: Path, context: OpenSSLProjectContext) -> None:
+
+    async def _create_project_files(
+        self, project_path: Path, context: OpenSSLProjectContext
+    ) -> None:
         """Create basic project files."""
-        
+
         # README.md
-        readme_content = f"""# OpenSSL Tools - {context.project_type.value.replace('_', ' ').title()}
+        project_title = context.project_type.value.replace("_", " ").title()
+        readme_content = f"""# OpenSSL Tools - {project_title}
 
 This repository contains tools, utilities, and supporting scripts for OpenSSL development,
 build management, CI/CD automation, and release processes.
 
 ## Features
 
-- **Multi-platform Build Support**: {', '.join([p.value for p in context.target_platforms])}
-- **FIPS Compliance**: {'Enabled' if context.fips_required else 'Not required'}
-- **CI/CD Automation**: {'Enabled' if context.ci_cd_enabled else 'Disabled'}
+- **Multi-platform Build Support**: {", ".join([p.value for p in context.target_platforms])}
+- **FIPS Compliance**: {"Enabled" if context.fips_required else "Not required"}
+- **CI/CD Automation**: {"Enabled" if context.ci_cd_enabled else "Disabled"}
 - **Comprehensive Testing**: {context.testing_framework}
 - **Security Validation**: Integrated security scanning and FIPS validation
 
@@ -387,9 +403,9 @@ build management, CI/CD automation, and release processes.
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details on our code of conduct
 and the process for submitting pull requests.
 """
-        
+
         (project_path / "README.md").write_text(readme_content)
-        
+
         # pyproject.toml
         pyproject_content = f"""[build-system]
 requires = ["setuptools>=68", "wheel"]
@@ -439,9 +455,9 @@ package-dir = {{"" = "src"}}
 where = ["src"]
 include = ["openssl_tools*"]
 """
-        
+
         (project_path / "pyproject.toml").write_text(pyproject_content)
-        
+
         # .gitignore
         gitignore_content = """# Python
 __pycache__/
@@ -516,18 +532,16 @@ fipsmodule.cnf
 fipsmodule.h
 fipsmodule.o
 """
-        
+
         (project_path / ".gitignore").write_text(gitignore_content)
-    
+
     async def _generate_github_workflows(
-        self, 
-        context: OpenSSLProjectContext, 
-        skill_composition: SkillComposition
+        self, context: OpenSSLProjectContext, skill_composition: SkillComposition
     ) -> List[Dict[str, Any]]:
         """Generate GitHub Actions workflows for OpenSSL tools."""
-        
+
         workflows = []
-        
+
         # Main CI/CD workflow
         ci_workflow = {
             "name": "OpenSSL Tools CI/CD",
@@ -535,41 +549,26 @@ fipsmodule.o
             "triggers": ["push", "pull_request", "workflow_dispatch"],
             "platforms": context.target_platforms,
             "steps": [
-                {
-                    "name": "Checkout Code",
-                    "uses": "actions/checkout@v4"
-                },
+                {"name": "Checkout Code", "uses": "actions/checkout@v4"},
                 {
                     "name": "Set up Python",
                     "uses": "actions/setup-python@v4",
-                    "with": {"python-version": "3.9"}
+                    "with": {"python-version": "3.9"},
                 },
-                {
-                    "name": "Install Dependencies",
-                    "run": "pip install -r requirements.txt"
-                },
-                {
-                    "name": "Run Tests",
-                    "run": "./scripts/run_tests.sh"
-                },
-                {
-                    "name": "Build OpenSSL",
-                    "run": "./scripts/build_openssl.sh"
-                },
+                {"name": "Install Dependencies", "run": "pip install -r requirements.txt"},
+                {"name": "Run Tests", "run": "./scripts/run_tests.sh"},
+                {"name": "Build OpenSSL", "run": "./scripts/build_openssl.sh"},
                 {
                     "name": "FIPS Validation",
                     "run": "./scripts/validate_fips.sh",
-                    "if": "context.fips_required"
+                    "if": "context.fips_required",
                 },
-                {
-                    "name": "Security Scan",
-                    "run": "./scripts/security_scan.sh"
-                }
-            ]
+                {"name": "Security Scan", "run": "./scripts/security_scan.sh"},
+            ],
         }
-        
+
         workflows.append(ci_workflow)
-        
+
         # FIPS compliance workflow
         if context.fips_required:
             fips_workflow = {
@@ -578,22 +577,19 @@ fipsmodule.o
                 "triggers": ["push", "pull_request"],
                 "platforms": context.target_platforms,
                 "steps": [
-                    {
-                        "name": "FIPS Self-Tests",
-                        "run": "./scripts/run_fips_self_tests.sh"
-                    },
+                    {"name": "FIPS Self-Tests", "run": "./scripts/run_fips_self_tests.sh"},
                     {
                         "name": "Algorithm Validation",
-                        "run": "./scripts/validate_fips_algorithms.sh"
+                        "run": "./scripts/validate_fips_algorithms.sh",
                     },
                     {
                         "name": "Key Management Validation",
-                        "run": "./scripts/validate_key_management.sh"
-                    }
-                ]
+                        "run": "./scripts/validate_key_management.sh",
+                    },
+                ],
             }
             workflows.append(fips_workflow)
-        
+
         # Release workflow
         release_workflow = {
             "name": "Release Management",
@@ -601,32 +597,22 @@ fipsmodule.o
             "triggers": ["release", "tag"],
             "platforms": context.target_platforms,
             "steps": [
-                {
-                    "name": "Build Release Artifacts",
-                    "run": "./scripts/build_release.sh"
-                },
-                {
-                    "name": "Sign Artifacts",
-                    "run": "./scripts/sign_artifacts.sh"
-                },
-                {
-                    "name": "Publish Release",
-                    "run": "./scripts/publish_release.sh"
-                }
-            ]
+                {"name": "Build Release Artifacts", "run": "./scripts/build_release.sh"},
+                {"name": "Sign Artifacts", "run": "./scripts/sign_artifacts.sh"},
+                {"name": "Publish Release", "run": "./scripts/publish_release.sh"},
+            ],
         }
         workflows.append(release_workflow)
-        
+
         return workflows
-    
+
     async def _generate_build_configurations(
-        self, 
-        context: OpenSSLProjectContext
+        self, context: OpenSSLProjectContext
     ) -> List[Dict[str, Any]]:
         """Generate build configurations for different platforms."""
-        
+
         build_configs = []
-        
+
         for platform in context.target_platforms:
             config = {
                 "platform": platform.value,
@@ -634,12 +620,12 @@ fipsmodule.o
                 "flags": self._get_compiler_flags_for_platform(platform),
                 "dependencies": self._get_dependencies_for_platform(platform),
                 "fips_enabled": context.fips_required,
-                "build_script": f"build_{platform.value}.sh"
+                "build_script": f"build_{platform.value}.sh",
             }
             build_configs.append(config)
-        
+
         return build_configs
-    
+
     def _get_compiler_for_platform(self, platform: BuildPlatform) -> str:
         """Get compiler for platform."""
         if platform == BuildPlatform.LINUX_GCC11:
@@ -650,60 +636,60 @@ fipsmodule.o
             return "clang"
         else:
             return "gcc"
-    
+
     def _get_compiler_flags_for_platform(self, platform: BuildPlatform) -> List[str]:
         """Get compiler flags for platform."""
         base_flags = ["-Wall", "-Wextra", "-Werror"]
-        
+
         if platform == BuildPlatform.LINUX_GCC11:
             return base_flags + ["-fPIC", "-DFIPS_MODE"]
         elif platform == BuildPlatform.WINDOWS_MSVC193:
             return ["/W4", "/WX", "/DFIPS_MODE", "/GS"]
         elif platform in [BuildPlatform.MACOS_ARM64, BuildPlatform.MACOS_X86_64]:
-            return base_flags + ["-DFIPS_MODE", f"-arch {'arm64' if platform == BuildPlatform.MACOS_ARM64 else 'x86_64'}"]
+            return base_flags + [
+                "-DFIPS_MODE",
+                f"-arch {'arm64' if platform == BuildPlatform.MACOS_ARM64 else 'x86_64'}",
+            ]
         else:
             return base_flags
-    
+
     def _get_dependencies_for_platform(self, platform: BuildPlatform) -> List[str]:
         """Get dependencies for platform."""
         base_deps = ["openssl-dev", "zlib-dev", "libssl-dev"]
-        
+
         if platform == BuildPlatform.WINDOWS_MSVC193:
             return ["vcpkg", "openssl-windows"]
         elif platform in [BuildPlatform.MACOS_ARM64, BuildPlatform.MACOS_X86_64]:
             return base_deps + ["openssl@3"]
         else:
             return base_deps
-    
-    async def _generate_testing_framework(
-        self, 
-        context: OpenSSLProjectContext
-    ) -> Dict[str, Any]:
+
+    async def _generate_testing_framework(self, context: OpenSSLProjectContext) -> Dict[str, Any]:
         """Generate comprehensive testing framework."""
-        
+
         try:
             test_framework = {
                 "unit_tests": {
                     "framework": "pytest",
                     "coverage_threshold": 90,
-                    "test_directories": ["tests/unit", "tests/integration", "tests/functional"]
+                    "test_directories": ["tests/unit", "tests/integration", "tests/functional"],
                 },
                 "fips_tests": {
                     "enabled": context.fips_required,
                     "self_tests": ["algorithm_kat", "continuous_rng", "software_integrity"],
-                    "validation_tests": ["key_management", "algorithm_usage", "side_channel"]
+                    "validation_tests": ["key_management", "algorithm_usage", "side_channel"],
                 },
                 "security_tests": {
                     "static_analysis": ["bandit", "safety", "semgrep"],
                     "dynamic_analysis": ["valgrind", "sanitizers"],
-                    "vulnerability_scanning": ["trivy", "grype"]
+                    "vulnerability_scanning": ["trivy", "grype"],
                 },
                 "performance_tests": {
                     "benchmarks": ["crypto_operations", "memory_usage", "throughput"],
-                    "load_tests": ["concurrent_connections", "stress_testing"]
-                }
+                    "load_tests": ["concurrent_connections", "stress_testing"],
+                },
             }
-            
+
             return {
                 "success": True,
                 "framework": test_framework,
@@ -711,44 +697,48 @@ fipsmodule.o
                     "run_tests.sh",
                     "run_fips_tests.sh",
                     "run_security_tests.sh",
-                    "run_performance_tests.sh"
-                ]
+                    "run_performance_tests.sh",
+                ],
             }
-            
+
         except Exception as e:
             logger.error(f"Error generating testing framework: {e}")
-            return {
-                "success": False,
-                "error": str(e),
-                "framework": {},
-                "test_scripts": []
-            }
-    
-    async def _generate_fips_framework(
-        self, 
-        context: OpenSSLProjectContext
-    ) -> Dict[str, Any]:
+            return {"success": False, "error": str(e), "framework": {}, "test_scripts": []}
+
+    async def _generate_fips_framework(self, context: OpenSSLProjectContext) -> Dict[str, Any]:
         """Generate FIPS compliance framework."""
-        
+
         if not context.fips_required:
             return {"success": True, "framework": {}, "message": "FIPS not required"}
-        
+
         try:
             fips_framework = {
                 "compliance_level": "FIPS 140-3 Level 1",
                 "approved_algorithms": [
-                    "AES-128", "AES-192", "AES-256",
-                    "SHA-256", "SHA-384", "SHA-512", "SHA-3",
-                    "RSA-2048", "RSA-3072", "RSA-4096",
-                    "ECDSA P-256", "ECDSA P-384", "ECDSA P-521",
-                    "HMAC-SHA256", "HMAC-SHA384", "HMAC-SHA512",
-                    "PBKDF2", "HKDF"
+                    "AES-128",
+                    "AES-192",
+                    "AES-256",
+                    "SHA-256",
+                    "SHA-384",
+                    "SHA-512",
+                    "SHA-3",
+                    "RSA-2048",
+                    "RSA-3072",
+                    "RSA-4096",
+                    "ECDSA P-256",
+                    "ECDSA P-384",
+                    "ECDSA P-521",
+                    "HMAC-SHA256",
+                    "HMAC-SHA384",
+                    "HMAC-SHA512",
+                    "PBKDF2",
+                    "HKDF",
                 ],
                 "self_tests": {
                     "algorithm_known_answer_tests": True,
                     "continuous_random_number_generator_tests": True,
                     "software_integrity_tests": True,
-                    "critical_functions_tests": True
+                    "critical_functions_tests": True,
                 },
                 "key_management": {
                     "secure_key_generation": True,
@@ -756,38 +746,31 @@ fipsmodule.o
                     "secure_key_transport": True,
                     "key_derivation": True,
                     "key_establishment": True,
-                    "key_compromise_procedures": True
+                    "key_compromise_procedures": True,
                 },
                 "validation_scripts": [
                     "validate_fips_algorithms.py",
                     "run_fips_self_tests.py",
                     "validate_key_management.py",
-                    "security_audit.py"
-                ]
+                    "security_audit.py",
+                ],
             }
-            
+
             return {
                 "success": True,
                 "framework": fips_framework,
-                "validation_scripts": fips_framework["validation_scripts"]
+                "validation_scripts": fips_framework["validation_scripts"],
             }
-            
+
         except Exception as e:
             logger.error(f"Error generating FIPS framework: {e}")
-            return {
-                "success": False,
-                "error": str(e),
-                "framework": {},
-                "validation_scripts": []
-            }
-    
+            return {"success": False, "error": str(e), "framework": {}, "validation_scripts": []}
+
     def _create_orchestration_phases(
-        self, 
-        context: OpenSSLProjectContext, 
-        skill_composition: SkillComposition
+        self, context: OpenSSLProjectContext, skill_composition: SkillComposition
     ) -> List[Dict[str, Any]]:
         """Create orchestration phases for Cursor execution."""
-        
+
         phases = [
             {
                 "type": "setup",
@@ -795,8 +778,8 @@ fipsmodule.o
                 "verification_required": True,
                 "verification_checks": [
                     {"command": "ls -la", "context": {"path": "."}},
-                    {"command": "python -m pytest --version", "context": {}}
-                ]
+                    {"command": "python -m pytest --version", "context": {}},
+                ],
             },
             {
                 "type": "implementation",
@@ -804,50 +787,51 @@ fipsmodule.o
                 "verification_required": True,
                 "verification_checks": [
                     {"command": "python -m py_compile src/openssl_tools/*.py", "context": {}}
-                ]
+                ],
             },
             {
                 "type": "testing",
                 "description": "Implement and configure testing framework",
                 "verification_required": True,
-                "verification_checks": [
-                    {"command": "python -m pytest tests/ -v", "context": {}}
-                ]
-            }
+                "verification_checks": [{"command": "python -m pytest tests/ -v", "context": {}}],
+            },
         ]
-        
+
         if context.fips_required:
-            phases.append({
-                "type": "validation",
-                "description": "Implement FIPS compliance validation",
+            phases.append(
+                {
+                    "type": "validation",
+                    "description": "Implement FIPS compliance validation",
+                    "verification_required": True,
+                    "verification_checks": [
+                        {"command": "python scripts/validate_fips.py", "context": {}}
+                    ],
+                }
+            )
+
+        phases.append(
+            {
+                "type": "deployment",
+                "description": "Configure CI/CD pipelines and deployment",
                 "verification_required": True,
-                "verification_checks": [
-                    {"command": "python scripts/validate_fips.py", "context": {}}
-                ]
-            })
-        
-        phases.append({
-            "type": "deployment",
-            "description": "Configure CI/CD pipelines and deployment",
-            "verification_required": True,
-            "verification_checks": [
-                {"command": "ls -la .github/workflows/", "context": {}}
-            ]
-        })
-        
+                "verification_checks": [{"command": "ls -la .github/workflows/", "context": {}}],
+            }
+        )
+
         return phases
+
 
 class OpenSSLWorkflowGenerator:
     """Generates GitHub Actions workflows for OpenSSL projects."""
-    
+
     async def generate_workflow_yaml(self, workflow_config: OpenSSLWorkflowConfig) -> str:
         """Generate YAML for GitHub Actions workflow."""
-        
+
         yaml_content = f"""name: {workflow_config.name}
 
 on:
 """
-        
+
         # Add triggers
         for trigger in workflow_config.triggers:
             if trigger == WorkflowTrigger.PUSH:
@@ -886,7 +870,7 @@ on:
     tags:
       - 'v*'
 """
-        
+
         yaml_content += f"""
 jobs:
   build-and-test:
@@ -924,33 +908,30 @@ jobs:
       with:
         file: ./coverage.xml
 """
-        
+
         return yaml_content
+
 
 class OpenSSLBuildManager:
     """Manages OpenSSL build processes."""
-    
+
     async def build_openssl(
-        self, 
-        platform: BuildPlatform, 
-        fips_enabled: bool = False
+        self, platform: BuildPlatform, fips_enabled: bool = False
     ) -> OpenSSLBuildResult:
         """Build OpenSSL for specific platform."""
-        
+
         start_time = asyncio.get_event_loop().time()
-        
+
         try:
             # Build OpenSSL
             build_cmd = self._get_build_command(platform, fips_enabled)
             result = await asyncio.create_subprocess_exec(
-                *build_cmd,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE
+                *build_cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
             )
-            
+
             stdout, stderr = await result.communicate()
             build_time = asyncio.get_event_loop().time() - start_time
-            
+
             if result.returncode != 0:
                 return OpenSSLBuildResult(
                     success=False,
@@ -960,20 +941,20 @@ class OpenSSLBuildManager:
                     test_results={},
                     fips_validation={},
                     security_scan={},
-                    errors=[stderr.decode()]
+                    errors=[stderr.decode()],
                 )
-            
+
             # Run tests
             test_results = await self._run_tests(platform)
-            
+
             # FIPS validation
             fips_validation = {}
             if fips_enabled:
                 fips_validation = await self._validate_fips_compliance(platform)
-            
+
             # Security scan
             security_scan = await self._run_security_scan(platform)
-            
+
             return OpenSSLBuildResult(
                 success=True,
                 platform=platform,
@@ -981,9 +962,9 @@ class OpenSSLBuildManager:
                 artifacts=self._collect_artifacts(platform),
                 test_results=test_results,
                 fips_validation=fips_validation,
-                security_scan=security_scan
+                security_scan=security_scan,
             )
-            
+
         except Exception as e:
             logger.error(f"Error building OpenSSL for {platform.value}: {e}")
             return OpenSSLBuildResult(
@@ -994,16 +975,16 @@ class OpenSSLBuildManager:
                 test_results={},
                 fips_validation={},
                 security_scan={},
-                errors=[str(e)]
+                errors=[str(e)],
             )
-    
+
     def _get_build_command(self, platform: BuildPlatform, fips_enabled: bool) -> List[str]:
         """Get build command for platform."""
         base_cmd = ["./config"]
-        
+
         if fips_enabled:
             base_cmd.append("--with-fips")
-        
+
         if platform == BuildPlatform.LINUX_GCC11:
             base_cmd.extend(["--prefix=/usr/local", "shared"])
         elif platform == BuildPlatform.WINDOWS_MSVC193:
@@ -1011,18 +992,18 @@ class OpenSSLBuildManager:
         elif platform in [BuildPlatform.MACOS_ARM64, BuildPlatform.MACOS_X86_64]:
             arch = "arm64" if platform == BuildPlatform.MACOS_ARM64 else "x86_64"
             base_cmd.extend([f"--prefix=/usr/local/openssl-{arch}", f"darwin64-{arch}-cc"])
-        
+
         return base_cmd
-    
+
     async def _run_tests(self, platform: BuildPlatform) -> Dict[str, Any]:
         """Run tests for platform."""
         # Mock test execution
         return {
             "unit_tests": {"passed": 150, "failed": 0, "skipped": 5},
             "integration_tests": {"passed": 25, "failed": 0, "skipped": 2},
-            "performance_tests": {"passed": 10, "failed": 0, "skipped": 0}
+            "performance_tests": {"passed": 10, "failed": 0, "skipped": 0},
         }
-    
+
     async def _validate_fips_compliance(self, platform: BuildPlatform) -> Dict[str, Any]:
         """Validate FIPS compliance for platform."""
         # Mock FIPS validation
@@ -1030,18 +1011,14 @@ class OpenSSLBuildManager:
             "algorithm_validation": "passed",
             "self_tests": "passed",
             "key_management": "passed",
-            "side_channel_resistance": "passed"
+            "side_channel_resistance": "passed",
         }
-    
+
     async def _run_security_scan(self, platform: BuildPlatform) -> Dict[str, Any]:
         """Run security scan for platform."""
         # Mock security scan
-        return {
-            "vulnerabilities": 0,
-            "security_issues": 0,
-            "code_quality": "high"
-        }
-    
+        return {"vulnerabilities": 0, "security_issues": 0, "code_quality": "high"}
+
     def _collect_artifacts(self, platform: BuildPlatform) -> List[str]:
         """Collect build artifacts for platform."""
         if platform == BuildPlatform.LINUX_GCC11:
@@ -1053,48 +1030,46 @@ class OpenSSLBuildManager:
         else:
             return []
 
+
 class OpenSSLReleaseManager:
     """Manages OpenSSL releases and versioning."""
-    
+
     async def create_release(
-        self, 
-        version: str, 
-        platforms: List[BuildPlatform],
-        fips_enabled: bool = False
+        self, version: str, platforms: List[BuildPlatform], fips_enabled: bool = False
     ) -> Dict[str, Any]:
         """Create release for OpenSSL tools."""
-        
+
         try:
             # Build for all platforms
             build_results = []
             for platform in platforms:
                 build_result = await OpenSSLBuildManager().build_openssl(platform, fips_enabled)
                 build_results.append(build_result)
-            
+
             # Check if all builds succeeded
             all_successful = all(result.success for result in build_results)
-            
+
             if not all_successful:
                 return {
                     "success": False,
                     "error": "One or more platform builds failed",
-                    "build_results": build_results
+                    "build_results": build_results,
                 }
-            
+
             # Create release artifacts
             artifacts = await self._create_release_artifacts(version, build_results)
-            
+
             # Sign artifacts
             signed_artifacts = await self._sign_artifacts(artifacts)
-            
+
             return {
                 "success": True,
                 "version": version,
                 "platforms": [p.value for p in platforms],
                 "artifacts": signed_artifacts,
-                "build_results": build_results
+                "build_results": build_results,
             }
-            
+
         except Exception as e:
             logger.error(f"Error creating release: {e}")
             return {
@@ -1103,26 +1078,24 @@ class OpenSSLReleaseManager:
                 "version": version,
                 "platforms": [],
                 "artifacts": [],
-                "build_results": []
+                "build_results": [],
             }
-    
+
     async def _create_release_artifacts(
-        self, 
-        version: str, 
-        build_results: List[OpenSSLBuildResult]
+        self, version: str, build_results: List[OpenSSLBuildResult]
     ) -> List[str]:
         """Create release artifacts."""
         artifacts = []
-        
+
         for result in build_results:
             platform_artifacts = [
                 f"openssl-{version}-{result.platform.value}.tar.gz",
-                f"openssl-{version}-{result.platform.value}.zip"
+                f"openssl-{version}-{result.platform.value}.zip",
             ]
             artifacts.extend(platform_artifacts)
-        
+
         return artifacts
-    
+
     async def _sign_artifacts(self, artifacts: List[str]) -> List[str]:
         """Sign release artifacts."""
         # Mock artifact signing

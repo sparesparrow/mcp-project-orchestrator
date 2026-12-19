@@ -5,14 +5,11 @@ This module provides the main prompt management functionality,
 orchestrating template loading, rendering, and caching.
 """
 
-from pathlib import Path
-from typing import Any, Dict, List, Optional, Set
-import asyncio
-import json
+from typing import Any, Dict, List, Optional
 
 from ..core import Config
-from .template import PromptTemplate, PromptCategory
 from .loader import PromptLoader
+from .template import PromptCategory, PromptTemplate
 
 
 class PromptManager:
@@ -256,7 +253,7 @@ class PromptManager:
             try:
                 template = PromptTemplate.from_file(prompt_file)
                 self._templates[template.metadata.name] = template
-            except Exception as e:
+            except Exception:
                 # Skip invalid templates
                 pass
     

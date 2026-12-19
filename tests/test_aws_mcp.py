@@ -4,14 +4,11 @@ Tests for AWS MCP integration.
 This module contains unit tests for the AWS MCP integration,
 including configuration validation, service operations, and best practices.
 """
-import os
-import json
+from unittest.mock import Mock, patch
+
 import pytest
-from unittest.mock import Mock, patch, MagicMock
-from mcp_project_orchestrator.aws_mcp import (
-    AWSConfig,
-    AWSMCPIntegration
-)
+
+from mcp_project_orchestrator.aws_mcp import AWSConfig, AWSMCPIntegration
 
 
 class TestAWSConfig:

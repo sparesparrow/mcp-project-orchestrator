@@ -1,16 +1,15 @@
 """Tests for the template system."""
 
-import pytest
-from pathlib import Path
 
 from mcp_project_orchestrator.templates import (
-    TemplateType,
-    TemplateCategory,
-    TemplateMetadata,
-    TemplateFile,
-    ProjectTemplate,
     ComponentTemplate,
+    ProjectTemplate,
+    TemplateCategory,
+    TemplateFile,
+    TemplateMetadata,
+    TemplateType,
 )
+
 
 def test_template_metadata():
     """Test template metadata creation and conversion."""

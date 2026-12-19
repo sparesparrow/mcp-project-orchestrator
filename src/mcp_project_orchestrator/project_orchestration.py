@@ -1,6 +1,7 @@
-import os
 import json
-from typing import List, Dict, Optional
+import os
+from typing import Dict, List, Optional
+
 from dotenv import load_dotenv
 
 # Import our own FastMCP implementation
@@ -11,25 +12,27 @@ load_dotenv()
 
 # Import AWS MCP integration
 try:
-    from .aws_mcp import register_aws_mcp_tools, AWSConfig
+    from .aws_mcp import register_aws_mcp_tools
+
     AWS_MCP_AVAILABLE = True
 except ImportError:
     AWS_MCP_AVAILABLE = False
     print("Warning: AWS MCP integration not available. Install boto3 to enable AWS features.")
 
 # Load MCP configuration from JSON file
-CONFIG_FILE = 'project_orchestration.json'
-with open(CONFIG_FILE, 'r') as config_file:
+CONFIG_FILE = "project_orchestration.json"
+with open(CONFIG_FILE, "r") as config_file:
     MCP_CONFIG = json.load(config_file)
 
-# MCP configuration details (e.g., communication_protocol, mcp_compliance) are now available in MCP_CONFIG
+# MCP configuration details (e.g., communication_protocol, mcp_compliance) are now available in
+# MCP_CONFIG
 
 # Directory for projects
-PROJECTS_DIR = './projects'
+PROJECTS_DIR = "./projects"
 os.makedirs(PROJECTS_DIR, exist_ok=True)
 
 # Load project templates from JSON file
-with open('project_templates.json', 'r') as f:
+with open("project_templates.json", "r") as f:
     PROJECT_TEMPLATES = json.load(f)
 
 # Comprehensive README template aligned with JSON requirements
@@ -37,7 +40,8 @@ README_TEMPLATE = """
 # {{project_name}}
 
 ## Overview
-{{project_name}} is designed to {{primary_purpose}} using {{design}} patterns, adhering to systematic approaches for maintainability and scalability.
+{{project_name}} is designed to {{primary_purpose}} using {{design}} patterns,
+adhering to systematic approaches for maintainability and scalability.
 
 ## Architecture
 ### Design Patterns
@@ -87,7 +91,7 @@ README_TEMPLATE = """
 mcp = FastMCP("ProjectOrchestrator")
 mcp.config = MCP_CONFIG  # attach configuration to MCP server instance
 
-'''
+"""
 MCP Project Orchestrator Server
 -------------------------------
 This MCP server orchestrates the creation and configuration of new software projects.
@@ -95,12 +99,16 @@ It performs the following steps:
 1. Extracts key design patterns and architecture concepts from user input.
 2. Selects an appropriate project template from a standardized catalogue.
 3. Applies the template by creating well-structured directories and placeholder files.
-4. Generates comprehensive documentation including software architecture, components, process flows, and file structures.
+4. Generates comprehensive documentation including software architecture, components,
+   process flows, and file structures.
 
-The server configuration is loaded from 'project_orchestration.json', which defines overall settings such as communication protocols and compliance standards.
+The server configuration is loaded from 'project_orchestration.json', which defines overall
+settings such as communication protocols and compliance standards.
 
-Developers can extend or modify this orchestration process by updating the template definitions or the configuration JSON.
-'''
+Developers can extend or modify this orchestration process by updating the template
+definitions or the configuration JSON.
+"""
+
 
 # Tool: Analyze design patterns and architecture
 @mcp.tool()
@@ -126,7 +134,7 @@ def analyze_design_patterns(idea: str) -> Dict[str, List[str]]:
         "flyweight": ("Flyweight Pattern", "Memory Optimization"),
         "strategy": ("Strategy Pattern", "Behavioral Flexibility"),
         "template": ("Template Method Pattern", "Algorithm Skeleton"),
-        "visitor": ("Visitor Pattern", "Operation Separation")
+        "visitor": ("Visitor Pattern", "Operation Separation"),
     }
 
     for keyword, (pattern, arch) in keyword_map.items():
@@ -141,6 +149,7 @@ def analyze_design_patterns(idea: str) -> Dict[str, List[str]]:
         architectures.append("Monolithic Architecture")
 
     return {"design_patterns": patterns, "architectures": architectures}
+
 
 # Tool: Generate Mermaid diagrams (aligned with JSON's MermaidTool)
 @mcp.tool()
@@ -179,9 +188,16 @@ def mermaid_tool(diagram_planning: str, template_name: Optional[str] = None) -> 
         )
     elif "file structure" in planning_lower:
         if template_name:
-            template = next((t for t in PROJECT_TEMPLATES if t["project_name"] == template_name), None)
+            template = next(
+                (t for t in PROJECT_TEMPLATES if t["project_name"] == template_name), None
+            )
             if template:
-                components = "\n".join([f"    E --> F{i+1}[{c['name']}]" for i, c in enumerate(template["components"])])
+                components = "\n".join(
+                    [
+                        f"    E --> F{i + 1}[{c['name']}]"
+                        for i, c in enumerate(template["components"])
+                    ]
+                )
                 return (
                     "```mermaid\n"
                     "graph TD\n"
@@ -219,9 +235,12 @@ def mermaid_tool(diagram_planning: str, template_name: Optional[str] = None) -> 
         )
     return "```mermaid\n%% Placeholder diagram\n```"
 
+
 # Tool: Apply project template
 @mcp.tool()
-def apply_project_template(template_name: str, project_name: str, user_idea: str, design_info: Dict[str, List[str]]) -> str:
+def apply_project_template(
+    template_name: str, project_name: str, user_idea: str, design_info: Dict[str, List[str]]
+) -> str:
     """Apply a template and create comprehensive documentation."""
     template = next((t for t in PROJECT_TEMPLATES if t["project_name"] == template_name), None)
     if not template:
@@ -243,7 +262,11 @@ def apply_project_template(template_name: str, project_name: str, user_idea: str
     components_section = ""
     interfaces_section = ""
     relationships = ""
-    communication_protocols = "REST API, Message Queues" if "Microservices" in template_name else "Internal Function Calls"
+    communication_protocols = (
+        "REST API, Message Queues"
+        if "Microservices" in template_name
+        else "Internal Function Calls"
+    )
 
     for i, component in enumerate(template["components"]):
         name = component["name"]
@@ -273,27 +296,48 @@ def apply_project_template(template_name: str, project_name: str, user_idea: str
         )
         interfaces_section += f"class I{name}:\n    # TODO: Define {name} methods\n    pass\n\n"
         if i > 0:
-            relationships += f"- {template['components'][i-1]['name']} interacts with {name} via {communication_protocols}\n"
+            relationships += (
+                f"- {template['components'][i - 1]['name']} interacts "
+                f"with {name} via {communication_protocols}\n"
+            )
 
     # Step 4: Comprehensive documentation
     design_patterns = "- " + "\n- ".join(design_info["design_patterns"])
     software_architecture = "- " + "\n- ".join(design_info["architectures"])
-    technologies = "Python, Flask, Docker, Kafka" if "Microservices" in template_name else "Python, Django"
-    dependencies = "requests, pytest, docker, confluent-kafka" if "Microservices" in template_name else "django, pytest"
+    technologies = (
+        "Python, Flask, Docker, Kafka" if "Microservices" in template_name else "Python, Django"
+    )
+    dependencies = (
+        "requests, pytest, docker, confluent-kafka"
+        if "Microservices" in template_name
+        else "django, pytest"
+    )
     install_command = "pip install -r requirements.txt"
-    build_command = "docker build ." if "Microservices" in template_name else "python manage.py migrate"
-    run_command = "docker-compose up" if "Microservices" in template_name else "python manage.py runserver"
+    build_command = (
+        "docker build ." if "Microservices" in template_name else "python manage.py migrate"
+    )
+    run_command = (
+        "docker-compose up" if "Microservices" in template_name else "python manage.py runserver"
+    )
     test_command = "pytest"
 
     # File structure visualization
     project_structure = mermaid_tool("file structure", template_name)
 
     # Step 6: Implementation strategy
-    impl_order = "\n".join([f"{i+1}. src/components/{c['name'].lower()}.py" for i, c in enumerate(template["components"])])
+    impl_order = "\n".join(
+        [
+            f"{i + 1}. src/components/{c['name'].lower()}.py"
+            for i, c in enumerate(template["components"])
+        ]
+    )
     implementation_strategy = (
         f"### File Implementation Order\n{impl_order}\n"
-        "### Testing Strategies\n- Unit Tests: Use pytest for component-level testing.\n- Integration Tests: Verify inter-component interactions.\n"
-        f"### Build and Deployment\n- Build: `{build_command}`\n- Deploy: Use Docker containers or a cloud platform like AWS.\n"
+        "### Testing Strategies\n- Unit Tests: Use pytest for "
+        "component-level testing.\n- Integration Tests: Verify "
+        "inter-component interactions.\n"
+        f"### Build and Deployment\n- Build: `{build_command}`\n- "
+        "Deploy: Use Docker containers or a cloud platform like AWS.\n"
     )
 
     # Mermaid diagrams
@@ -307,7 +351,8 @@ def apply_project_template(template_name: str, project_name: str, user_idea: str
     instructions = (
         "1. Refine the generated documentation in README.md.\n"
         "2. Implement components starting with core logic in src/components/.\n"
-        "3. Use mermaid_tool for additional visualizations (e.g., `mermaid_tool 'detailed process flow'`).\n"
+        "3. Use mermaid_tool for additional visualizations (e.g., "
+        "`mermaid_tool 'detailed process flow'`).\n"
         "4. Follow the implementation strategy and test using provided commands."
     )
 
@@ -319,7 +364,9 @@ def apply_project_template(template_name: str, project_name: str, user_idea: str
         "design_patterns": design_patterns,
         "software_architecture": software_architecture,
         "components_section": components_section,
-        "relationships": relationships if relationships else "TBD - Define inter-component relationships",
+        "relationships": relationships
+        if relationships
+        else "TBD - Define inter-component relationships",
         "interfaces_section": interfaces_section,
         "communication_protocols": communication_protocols,
         "technologies": technologies,
@@ -331,7 +378,7 @@ def apply_project_template(template_name: str, project_name: str, user_idea: str
         "project_structure": project_structure,
         "implementation_strategy": implementation_strategy,
         "mermaid_diagrams": mermaid_diagrams,
-        "instructions": instructions
+        "instructions": instructions,
     }
 
     # Generate README
@@ -343,10 +390,10 @@ def apply_project_template(template_name: str, project_name: str, user_idea: str
 
     return f"Project '{project_name}' created successfully at '{project_path}'."
 
+
 # Helper: Select template
 def select_template(idea: str, design_info: Dict[str, List[str]]) -> str:
     """Select a project template based on design patterns and architectures."""
-    idea_lower = idea.lower()
     patterns = design_info["design_patterns"]
     template_map = {
         "Microservices Architecture": "MicroservicesArchitectureProject",
@@ -361,12 +408,13 @@ def select_template(idea: str, design_info: Dict[str, List[str]]) -> str:
         "Flyweight Pattern": "FlyweightProject",
         "Strategy Pattern": "StrategyProject",
         "Template Method Pattern": "TemplateMethodProject",
-        "Visitor Pattern": "VisitorProject"
+        "Visitor Pattern": "VisitorProject",
     }
     for pattern in patterns:
         if pattern in template_map:
             return template_map[pattern]
     return "ModularMonolithProject"  # Default
+
 
 # Tool: Orchestrate project setup
 @mcp.tool()
@@ -390,8 +438,10 @@ def orchestrate_new_project(user_idea: str) -> str:
         f"Project '{project_name}' has been initialized with template '{template_name}'.\n"
         f"Design Patterns Identified: {', '.join(design_info['design_patterns'])}\n"
         f"Architecture Concepts: {', '.join(design_info['architectures'])}\n"
-        "Next Steps: Review the generated README.md at '{project_path}/README.md' for detailed documentation and instructions."
+        "Next Steps: Review the generated README.md at '{project_path}/README.md' "
+        "for detailed documentation and instructions."
     )
+
 
 # Register AWS MCP tools if available
 if AWS_MCP_AVAILABLE and os.getenv("AWS_REGION"):

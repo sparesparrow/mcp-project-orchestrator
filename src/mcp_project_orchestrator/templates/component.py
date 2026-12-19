@@ -6,8 +6,7 @@ loading, validation, and application.
 
 import shutil
 from pathlib import Path
-from typing import Dict, Any, List, Optional
-import json
+from typing import Any, Dict, List
 
 from jinja2 import Environment, FileSystemLoader, Template
 

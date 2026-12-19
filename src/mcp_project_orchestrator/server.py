@@ -4,13 +4,13 @@ MCP Project Orchestrator Server.
 This is the main entry point for the MCP Project Orchestrator server.
 """
 
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
 from .core import FastMCPServer, MCPConfig, setup_logging
-from .prompt_manager import PromptManager
 from .mermaid import MermaidGenerator, MermaidRenderer
 from .mermaid.types import RenderConfig, RenderFormat
-from .templates import ProjectTemplateManager, ComponentTemplateManager
+from .prompt_manager import PromptManager
+from .templates import ComponentTemplateManager, ProjectTemplateManager
 
 
 class ProjectOrchestratorServer:

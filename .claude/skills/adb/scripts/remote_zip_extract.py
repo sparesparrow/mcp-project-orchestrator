@@ -4,6 +4,7 @@
 Usage: remote_zip_extract.py URL OUTDIR member [member ...]
 Prints the member list with `--list`: remote_zip_extract.py URL --list
 """
+
 import io
 import sys
 import urllib.request
@@ -49,7 +50,12 @@ class RangeFile(io.RawIOBase):
         req = urllib.request.Request(self.url, headers={"Range": f"bytes={self.pos}-{end}"})
         with urllib.request.urlopen(req, timeout=120) as r:
             if r.status != 206:
-                raise SystemExit(f"server ignored the Range header (HTTP {r.status}); refusing to read the whole file")
+                raise SystemExit(
+                    (
+                        f"server ignored the Range header (HTTP {r.status}); "
+                        "refusing to read the whole file"
+                    )
+                )
             data = r.read()
         if len(data) != n:
             raise SystemExit(f"short range read: wanted {n} bytes, got {len(data)}")

@@ -5,9 +5,10 @@ This module defines enums and types used in Mermaid diagram
 generation and rendering.
 """
 
-from enum import Enum, auto
-from typing import Dict, List, Optional, Union
 from dataclasses import dataclass
+from enum import Enum
+from typing import Dict, Optional, Union
+
 
 class DiagramType(Enum):
     """Types of Mermaid diagrams supported."""

@@ -2,13 +2,13 @@
 Command-line entry point for the MCP Project Orchestrator.
 """
 
-import sys
-import asyncio
 import argparse
+import asyncio
+import sys
 from pathlib import Path
 
-from .server import start_server
 from .core import setup_logging
+from .server import start_server
 
 
 def main() -> None:

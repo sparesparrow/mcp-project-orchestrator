@@ -8,8 +8,6 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
-from pydantic import BaseModel
-
 
 class BaseComponent(ABC):
     """Abstract base class for all MCP components."""
@@ -113,20 +111,23 @@ class BaseManager(ABC):
         Returns:
             List[str]: List of component names
         """
-        pass 
+        pass
+
 
 class BaseOrchestrator(BaseComponent):
     """Base class for orchestrator components.
-    
+
     This class provides a common interface for components that manage
     resources and interact with other parts of the system.
     """
-    
+
     def __init__(self, config):
         """Initialize a base orchestrator.
-        
+
         Args:
             config: Configuration instance
         """
-        super().__init__(name=config.name if hasattr(config, "name") else "orchestrator", config=config)
+        super().__init__(
+            name=config.name if hasattr(config, "name") else "orchestrator", config=config
+        )
         self.config = config
