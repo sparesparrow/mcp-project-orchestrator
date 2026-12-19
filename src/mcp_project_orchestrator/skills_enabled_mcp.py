@@ -107,6 +107,16 @@ class SkillsEnabledMCPServer(FastMCP):
             "average_token_usage": 0.0
         }
         
+        # Register the public coroutines as MCP tools (bound to this instance)
+        for tool in (
+            self.create_project_with_skills,
+            self.deploy_skills_to_cursor,
+            self.validate_fips_compliance,
+            self.list_available_skills,
+            self.get_server_metrics,
+        ):
+            self.tool(tool)
+
         logger.info(f"Initialized Skills-Enabled MCP server '{name}' with {len(self.skills_registry.skill_index)} skills")
     
     # MCP 2025 Protocol Features
@@ -164,7 +174,6 @@ class SkillsEnabledMCPServer(FastMCP):
     
     # Skills-Enabled Project Orchestration
     
-    @self.tool()
     async def create_project_with_skills(
         self,
         project_idea: str,
@@ -228,7 +237,6 @@ class SkillsEnabledMCPServer(FastMCP):
                 "automation_result": {}
             }
     
-    @self.tool()
     async def deploy_skills_to_cursor(
         self,
         repo_root: str,
@@ -269,7 +277,6 @@ class SkillsEnabledMCPServer(FastMCP):
                 "skills_resources": []
             }
     
-    @self.tool()
     async def validate_fips_compliance(
         self,
         code_changes: List[str],
@@ -311,7 +318,6 @@ class SkillsEnabledMCPServer(FastMCP):
                 "certification_impact": "unknown"
             }
     
-    @self.tool()
     async def list_available_skills(
         self,
         skill_type: Optional[str] = None,
@@ -716,7 +722,6 @@ This skill is automatically activated when the triggers are detected in your pro
             (current_avg * (total_projects - 1) + result.token_usage) / total_projects
         )
     
-    @self.tool()
     async def get_server_metrics(self) -> Dict[str, Any]:
         """Get server performance metrics."""
         return {

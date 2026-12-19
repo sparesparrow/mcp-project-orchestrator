@@ -9,6 +9,7 @@ from typing import Dict, Any, Optional
 from .core import FastMCPServer, MCPConfig, setup_logging
 from .prompt_manager import PromptManager
 from .mermaid import MermaidGenerator, MermaidRenderer
+from .mermaid.types import RenderConfig, RenderFormat
 from .templates import ProjectTemplateManager, ComponentTemplateManager
 
 
@@ -179,6 +180,8 @@ class ProjectOrchestratorServer:
         
         try:
             rendered = await self.prompt_manager.render_template(template_name, variables)
+            if rendered is None:
+                raise ValueError(f"Prompt template '{template_name}' not found")
             return {"content": rendered}
         except Exception as e:
             self.logger.error(f"Error rendering prompt template: {str(e)}")
@@ -206,10 +209,13 @@ class ProjectOrchestratorServer:
             renderer = MermaidRenderer(self.config)
             await renderer.initialize()
             
+            if diagram is None:
+                raise ValueError(f"Diagram template '{template_name}' not found")
+
             output_file = await renderer.render_to_file(
                 diagram,
                 template_name,
-                output_format=output_format
+                config=RenderConfig(format=RenderFormat(output_format)),
             )
             
             # Create a relative URL

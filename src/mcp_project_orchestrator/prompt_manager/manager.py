@@ -135,6 +135,13 @@ class PromptManager:
             
         # Update template fields
         template_dict = template.to_dict()
+        updates = dict(updates)
+        # Flat field names ("description", "tags", "template", ...) update the metadata/content
+        if "template" in updates:
+            template_dict["content"] = updates.pop("template")
+        meta_keys = set(template_dict["metadata"])
+        for key in [k for k in updates if k in meta_keys]:
+            template_dict["metadata"][key] = updates.pop(key)
         template_dict.update(updates)
         
         # Create new template instance with updates

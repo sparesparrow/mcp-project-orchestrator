@@ -22,8 +22,11 @@ class MermaidGenerator:
             config: Configuration instance
         """
         self.config = config
-        templates_base = getattr(config.settings, 'templates_dir', Path('templates'))
-        self.templates_dir = templates_base / "mermaid"
+        if hasattr(config, "mermaid_templates_dir"):
+            self.templates_dir = Path(config.mermaid_templates_dir)
+        else:
+            templates_base = getattr(config.settings, 'templates_dir', Path('templates'))
+            self.templates_dir = templates_base / "mermaid"
         self.templates: Dict[str, Dict[str, Any]] = {}
         
     async def initialize(self) -> None:
@@ -193,6 +196,15 @@ class MermaidGenerator:
                 
         return "\n".join(lines)
         
+    def generate_class_diagram(
+        self,
+        classes: List[Dict[str, Any]],
+        relationships: List[Any],
+        config: Optional[DiagramConfig] = None,
+    ) -> str:
+        """Alias of generate_class()."""
+        return self.generate_class(classes, relationships, config)
+
     def generate_sequence(
         self,
         participants: List[str],

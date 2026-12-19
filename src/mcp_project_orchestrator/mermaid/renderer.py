@@ -7,12 +7,13 @@ definitions to various output formats using the Mermaid CLI.
 
 import asyncio
 import json
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Optional, Union, List
 
 from ..core import Config
-from .types import RenderConfig, RenderFormat
+from .types import DiagramType, RenderConfig, RenderFormat
 
 class MermaidRenderer:
     """Class for rendering Mermaid diagrams."""
@@ -26,30 +27,35 @@ class MermaidRenderer:
         self.config = config
         # Provide fallbacks compatible with tests
         self.cli_path = getattr(config, "mermaid_cli_path", None) if config else None
-        self.output_dir = getattr(config.settings, "mermaid_output_dir", Path.cwd()) if config and hasattr(config, "settings") else Path.cwd()
+        output_dir = getattr(config, "mermaid_output_dir", None) if config else None
+        self.output_dir = Path(output_dir) if output_dir else Path.cwd()
         
     async def initialize(self) -> None:
         """Initialize the renderer.
         
-        Verifies that the Mermaid CLI is available and creates
-        the output directory if it doesn't exist.
-        
+        Uses the configured Mermaid CLI, or ``mmdc`` from PATH when none is
+        configured, and creates the output directory if it doesn't exist.
+        A missing CLI is reported when something is rendered, so the server
+        can start without it.
+
         Raises:
-            RuntimeError: If Mermaid CLI is not found
+            RuntimeError: If a configured Mermaid CLI path does not exist
         """
-        if not self.cli_path or not Path(self.cli_path).exists():
+        if self.cli_path and not Path(self.cli_path).exists():
             raise RuntimeError(
-                "Mermaid CLI not found. Please install @mermaid-js/mermaid-cli "
-                "and set the mermaid_cli_path in configuration."
+                f"Mermaid CLI not found at {self.cli_path}. Please install "
+                "@mermaid-js/mermaid-cli or fix mermaid_cli in the configuration."
             )
-            
+        if not self.cli_path:
+            self.cli_path = shutil.which("mmdc")
+
         self.output_dir.mkdir(parents=True, exist_ok=True)
         
     async def cleanup(self) -> None:
         """Clean up resources."""
         pass
         
-    async def render(
+    async def render_async(
         self,
         definition: str,
         output_path: Optional[Path] = None,
@@ -88,10 +94,11 @@ class MermaidRenderer:
             with open(config_path, "w") as f:
                 json.dump(config.to_dict(), f)
                 
-            # If CLI is not configured, write a trivial placeholder to simulate rendering in tests
             if not self.cli_path:
-                output_path.write_text("<svg><!-- placeholder --></svg>")
-                return output_path
+                raise RuntimeError(
+                    "Mermaid CLI not found. Please install @mermaid-js/mermaid-cli "
+                    "and set mermaid_cli in the configuration."
+                )
 
             # Build command
             cmd = [
@@ -102,26 +109,14 @@ class MermaidRenderer:
             ]
 
             # Run Mermaid CLI
-            process = await asyncio.create_subprocess_exec(
-                *cmd,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-
-            stdout, stderr = await process.communicate()
-
-            if process.returncode != 0:
-                raise RuntimeError(
-                    f"Mermaid CLI failed with code {process.returncode}: "
-                    f"{stderr.decode()}"
-                )
+            await type(self)._run_command(cmd)
 
             return output_path
             
         finally:
             # Clean up temporary files
-            input_path.unlink()
-            config_path.unlink()
+            input_path.unlink(missing_ok=True)
+            config_path.unlink(missing_ok=True)
             
     async def render_to_string(
         self,
@@ -147,7 +142,7 @@ class MermaidRenderer:
         else:
             config.format = format
             
-        output_path = await self.render(definition, config=config)
+        output_path = await self.render_async(definition, config=config)
         
         try:
             with open(output_path) as f:
@@ -155,6 +150,49 @@ class MermaidRenderer:
         finally:
             output_path.unlink()
             
+    @staticmethod
+    async def _run_command(cmd: List[str]) -> int:
+        """Run the Mermaid CLI.
+
+        Raises:
+            RuntimeError: If the CLI exits with a non-zero code
+        """
+        process = await asyncio.create_subprocess_exec(
+            *cmd,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        _, stderr = await process.communicate()
+        if process.returncode != 0:
+            raise RuntimeError(
+                f"Mermaid CLI failed with code {process.returncode}: {stderr.decode()}"
+            )
+        return process.returncode
+
+    async def render_to_file(
+        self,
+        definition: str,
+        name: str,
+        diagram_type: Optional[DiagramType] = None,
+        config: Optional[RenderConfig] = None,
+    ) -> Path:
+        """Render a diagram into the output directory as ``<name>.<format>``.
+
+        Args:
+            definition: Mermaid diagram definition
+            name: File name without extension
+            diagram_type: Diagram type (informational; the definition decides)
+            config: Optional rendering configuration
+
+        Returns:
+            Path to the rendered file
+        """
+        if config is None:
+            config = RenderConfig()
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+        output_path = self.output_dir / f"{name}.{config.format}"
+        return await self.render_async(definition, output_path=output_path, config=config)
+
     def get_supported_formats(self) -> List[RenderFormat]:
         """Get list of supported output formats.
         

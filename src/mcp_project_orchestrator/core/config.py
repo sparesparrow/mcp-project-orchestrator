@@ -15,6 +15,11 @@ from pydantic import BaseModel, Field
 class Settings(BaseModel):
     """Settings model for MCP Project Orchestrator."""
 
+    # Server identity
+    name: str = Field(default="mcp-project-orchestrator", description="Server name")
+    version: str = Field(default="0.1.0", description="Server version")
+    description: str = Field(default="", description="Server description")
+
     # Project paths
     workspace_dir: Path = Field(
         default=Path.cwd(),
@@ -35,6 +40,18 @@ class Settings(BaseModel):
     output_dir: Path = Field(
         default=Path("output"),
         description="Directory for generated output"
+    )
+    mermaid_templates_dir: Optional[Path] = Field(
+        default=None,
+        description="Directory containing Mermaid diagram templates"
+    )
+    mermaid_output_dir: Optional[Path] = Field(
+        default=None,
+        description="Directory for rendered Mermaid diagrams"
+    )
+    log_file: Optional[Path] = Field(
+        default=None,
+        description="Optional log file"
     )
 
     # Server settings
@@ -77,20 +94,41 @@ class Settings(BaseModel):
 class MCPConfig:
     """Configuration manager for MCP Project Orchestrator."""
 
+    # Keys of the nested "paths" section and the settings they set
+    _PATH_KEYS = {
+        "workspace": "workspace_dir",
+        "prompts": "prompts_dir",
+        "templates": "templates_dir",
+        "resources": "resources_dir",
+        "output": "output_dir",
+        "mermaid": "mermaid_templates_dir",
+        "mermaid_templates": "mermaid_templates_dir",
+        "mermaid_output": "mermaid_output_dir",
+        "mermaid_cli": "mermaid_path",
+    }
+
     def __init__(
         self,
         config_path: Optional[Union[str, Path]] = None,
         env_prefix: str = "MCP_",
+        config_file: Optional[Union[str, Path]] = None,
     ):
         """Initialize configuration manager.
 
         Args:
-            config_path: Optional path to configuration file
+            config_path: Optional path to configuration file, read by load_config()
             env_prefix: Prefix for environment variables
+            config_file: Optional path to a configuration file that is read
+                immediately (without creating any directories)
         """
-        self.config_path = Path(config_path) if config_path else None
+        if config_path and config_file:
+            raise ValueError("Give config_path or config_file, not both")
+        path = config_path or config_file
+        self.config_path = Path(path) if path else None
         self.env_prefix = env_prefix
         self.settings = Settings()
+        if config_file is not None:
+            self.settings = Settings(**self._load_config_file(self.config_path))
 
     def load_config(self) -> None:
         """Load configuration from file and environment variables."""
@@ -115,12 +153,28 @@ class MCPConfig:
         """
         if path.suffix in [".yml", ".yaml"]:
             with open(path) as f:
-                return yaml.safe_load(f)
+                data = yaml.safe_load(f) or {}
         elif path.suffix == ".json":
             with open(path) as f:
-                return json.load(f)
+                data = json.load(f)
         else:
             raise ValueError(f"Unsupported config file format: {path.suffix}")
+        return self._flatten(data)
+
+    @classmethod
+    def _flatten(cls, data: Dict[str, Any]) -> Dict[str, Any]:
+        """Accept the nested layout ({"server": {...}, "paths": {...}}) as well as flat settings."""
+        data = dict(data)
+        server = data.pop("server", None) or {}
+        for key in ("host", "port", "debug"):
+            if key in server:
+                data.setdefault(key, server[key])
+        paths = data.pop("paths", None) or {}
+        for key, value in paths.items():
+            if key in cls._PATH_KEYS:
+                data.setdefault(cls._PATH_KEYS[key], value)
+        known = set(Settings.model_fields)
+        return {k: v for k, v in data.items() if k in known}
 
     def _update_from_env(self) -> None:
         """Update settings from environment variables."""
@@ -183,3 +237,60 @@ class MCPConfig:
             Path: Resolved resource path
         """
         return self.settings.resources_dir.joinpath(*paths) 
+
+    # Convenience accessors used by the server and its components
+
+    @property
+    def name(self) -> str:
+        return self.settings.name
+
+    @property
+    def version(self) -> str:
+        return self.settings.version
+
+    @property
+    def description(self) -> str:
+        return self.settings.description
+
+    @property
+    def host(self) -> str:
+        return self.settings.host
+
+    @property
+    def port(self) -> int:
+        return self.settings.port
+
+    server_host = host
+    server_port = port
+
+    @property
+    def prompt_templates_dir(self) -> Path:
+        return self.settings.prompts_dir
+
+    @property
+    def templates_dir(self) -> Path:
+        return self.settings.templates_dir
+
+    @property
+    def resources_dir(self) -> Path:
+        return self.settings.resources_dir
+
+    @property
+    def mermaid_templates_dir(self) -> Path:
+        return self.settings.mermaid_templates_dir or self.settings.templates_dir / "mermaid"
+
+    @property
+    def mermaid_output_dir(self) -> Path:
+        return self.settings.mermaid_output_dir or self.settings.output_dir / "mermaid"
+
+    @property
+    def mermaid_cli_path(self) -> Optional[str]:
+        return self.settings.mermaid_path
+
+    @property
+    def log_file(self) -> Optional[Path]:
+        return self.settings.log_file
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Return the settings as a JSON-serialisable dictionary."""
+        return self.settings.model_dump(mode="json")

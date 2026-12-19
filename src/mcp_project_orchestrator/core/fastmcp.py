@@ -9,6 +9,7 @@ Context Protocol.
 """
 import os
 import sys
+import inspect
 import signal
 import logging
 import json
@@ -178,6 +179,10 @@ class FastMCPServer:
         self.resources[name] = content
         logger.info(f"Registered resource '{name}'")
     
+    def register_resource(self, name: str, content: Any) -> None:
+        """Register a resource with the MCP server (keyword-friendly alias of resource())."""
+        self.resource(name, content)
+
     def register_tool(self, name: str, description: str, parameters: Dict[str, Any], handler: Callable):
         """
         Register a tool with the MCP server.
@@ -192,6 +197,8 @@ class FastMCPServer:
         
         self.tools[name] = {
             "function": handler,
+            "handler": handler,
+            "takes_params_dict": True,
             "description": description,
             "parameters": parameters
         }
@@ -252,6 +259,36 @@ class FastMCPServer:
             logger.error(f"Error handling message: {str(e)}")
             return self._error_response(message.get("id"), -32603, f"Internal error: {str(e)}")
     
+    async def handle_message(self, message: Dict[str, Any]) -> Dict[str, Any]:
+        """Handle an MCP message, awaiting async tool handlers.
+
+        Tools added with register_tool() get the arguments as one dict; tools added
+        with the tool() decorator get them as keyword arguments.
+        """
+        if message.get("method") != "mcp/callTool" or message.get("jsonrpc") != "2.0":
+            return self._handle_client_message(message)
+
+        id = message.get("id")
+        params = message.get("params") or {}
+        tool_name = params.get("name")
+        tool_args = params.get("arguments", params.get("params", {})) or {}
+        if not tool_name:
+            return self._error_response(id, -32602, "Tool name not specified")
+        if tool_name not in self.tools:
+            return self._error_response(id, -32602, f"Tool '{tool_name}' not found")
+        tool = self.tools[tool_name]
+        try:
+            if tool.get("takes_params_dict"):
+                result = tool["function"](tool_args)
+            else:
+                result = tool["function"](**tool_args)
+            if inspect.isawaitable(result):
+                result = await result
+            return {"jsonrpc": "2.0", "id": id, "result": {"result": result}}
+        except Exception as e:
+            logger.error(f"Error calling tool '{tool_name}': {str(e)}")
+            return self._error_response(id, -32603, f"Error calling tool '{tool_name}': {str(e)}")
+
     def _error_response(self, id: Any, code: int, message: str) -> Dict[str, Any]:
         """
         Create an error response according to the JSON-RPC 2.0 spec.
