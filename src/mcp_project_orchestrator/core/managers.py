@@ -5,11 +5,10 @@ This module provides base manager classes that can be extended for managing
 different types of resources (templates, prompts, diagrams, etc.).
 """
 
+import logging
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Generic, TypeVar, Dict, List, Optional, Union
-import json
-import logging
+from typing import Dict, Generic, List, Optional, TypeVar, Union
 
 logger = logging.getLogger(__name__)
 

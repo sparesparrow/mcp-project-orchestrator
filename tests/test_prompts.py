@@ -1,14 +1,14 @@
 """Tests for the prompt management system."""
 
+
 import pytest
-from pathlib import Path
 
 from mcp_project_orchestrator.prompt_manager import (
-    PromptManager,
-    PromptTemplate,
     PromptCategory,
     PromptMetadata,
+    PromptTemplate,
 )
+
 
 def test_prompt_metadata():
     """Test prompt metadata creation and conversion."""

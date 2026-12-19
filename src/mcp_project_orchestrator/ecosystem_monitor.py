@@ -6,23 +6,21 @@ AI-assisted failure analysis and automated issue creation.
 """
 
 import asyncio
-import json
 import logging
-from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Tuple
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from enum import Enum
+from typing import Dict, List, Optional
 
-import httpx
 from github import Github
 from github.WorkflowRun import WorkflowRun
-from github.Repository import Repository
 
 logger = logging.getLogger(__name__)
 
 
 class FailureType(Enum):
     """Types of workflow failures for classification."""
+
     BUILD_ERROR = "build_error"
     TEST_FAILURE = "test_failure"
     SECURITY_SCAN = "security_scan"
@@ -36,6 +34,7 @@ class FailureType(Enum):
 @dataclass
 class WorkflowFailure:
     """Represents a workflow failure with context."""
+
     repository: str
     workflow_name: str
     run_id: int
@@ -52,6 +51,7 @@ class WorkflowFailure:
 @dataclass
 class FailurePattern:
     """Represents a recurring failure pattern."""
+
     failure_type: FailureType
     repositories: List[str]
     frequency: int
@@ -63,60 +63,59 @@ class FailurePattern:
 
 class EcosystemMonitor:
     """Monitors OpenSSL ecosystem workflows and analyzes failures."""
-    
+
     def __init__(self, github_token: str, repositories: List[str]):
         self.github = Github(github_token)
         self.repositories = repositories
         self.failure_patterns: Dict[str, FailurePattern] = {}
-        
+
     async def monitor_workflows(self, hours_back: int = 4) -> List[WorkflowFailure]:
         """Monitor workflows across all repositories for failures."""
         failures = []
         cutoff_time = datetime.utcnow() - timedelta(hours=hours_back)
-        
+
         for repo_name in self.repositories:
             try:
                 repo = self.github.get_repo(repo_name)
                 workflow_runs = repo.get_workflow_runs(
-                    status="completed",
-                    created=f">={cutoff_time.isoformat()}"
+                    status="completed", created=f">={cutoff_time.isoformat()}"
                 )
-                
+
                 for run in workflow_runs:
                     if run.conclusion == "failure":
                         failure = await self._analyze_failure(run, repo_name)
                         if failure:
                             failures.append(failure)
-                            
+
             except Exception as e:
                 logger.error(f"Error monitoring {repo_name}: {e}")
-                
+
         return failures
-    
+
     async def _analyze_failure(self, run: WorkflowRun, repo_name: str) -> Optional[WorkflowFailure]:
         """Analyze a failed workflow run and classify the failure."""
         try:
             # Get workflow run details
             run_details = run.get_workflow_run()
             jobs = run_details.get_jobs()
-            
+
             # Find the failed job
             failed_job = None
             for job in jobs:
                 if job.conclusion == "failure":
                     failed_job = job
                     break
-            
+
             if not failed_job:
                 return None
-                
+
             # Get job logs
             logs = failed_job.get_logs()
             error_message = self._extract_error_message(logs)
-            
+
             # Classify failure type
             failure_type = self._classify_failure(error_message, failed_job.name)
-            
+
             return WorkflowFailure(
                 repository=repo_name,
                 workflow_name=run.name,
@@ -128,35 +127,41 @@ class EcosystemMonitor:
                 platform=self._extract_platform(failed_job.name),
                 branch=run.head_branch,
                 commit_sha=run.head_sha,
-                actor=run.actor.login if run.actor else None
+                actor=run.actor.login if run.actor else None,
             )
-            
+
         except Exception as e:
             logger.error(f"Error analyzing failure in {repo_name} run {run.id}: {e}")
             return None
-    
+
     def _extract_error_message(self, logs: str) -> str:
         """Extract the most relevant error message from job logs."""
-        lines = logs.split('\n')
-        
+        lines = logs.split("\n")
+
         # Look for common error patterns
         error_indicators = [
-            "ERROR:", "FAILED:", "Exception:", "Error:", 
-            "fatal:", "error:", "failed:", "FAIL:"
+            "ERROR:",
+            "FAILED:",
+            "Exception:",
+            "Error:",
+            "fatal:",
+            "error:",
+            "failed:",
+            "FAIL:",
         ]
-        
+
         for line in reversed(lines):
             if any(indicator in line for indicator in error_indicators):
                 return line.strip()
-                
+
         # Fallback to last few lines
-        return '\n'.join(lines[-5:]).strip()
-    
+        return "\n".join(lines[-5:]).strip()
+
     def _classify_failure(self, error_message: str, job_name: str) -> FailureType:
         """Classify the type of failure based on error message and job name."""
         error_lower = error_message.lower()
         job_lower = job_name.lower()
-        
+
         if "timeout" in error_lower or "timed out" in error_lower:
             return FailureType.TIMEOUT
         elif "permission denied" in error_lower or "unauthorized" in error_lower:
@@ -173,7 +178,7 @@ class EcosystemMonitor:
             return FailureType.BUILD_ERROR
         else:
             return FailureType.UNKNOWN
-    
+
     def _extract_platform(self, job_name: str) -> Optional[str]:
         """Extract platform information from job name."""
         platforms = ["linux", "windows", "macos", "ubuntu", "centos", "alpine"]
@@ -181,48 +186,48 @@ class EcosystemMonitor:
             if platform in job_name.lower():
                 return platform
         return None
-    
+
     def analyze_patterns(self, failures: List[WorkflowFailure]) -> List[FailurePattern]:
         """Analyze failures to identify recurring patterns."""
         patterns = {}
-        
+
         # Group failures by type and error message
         for failure in failures:
             key = f"{failure.failure_type.value}:{failure.error_message[:100]}"
-            
+
             if key not in patterns:
                 patterns[key] = {
-                    'failures': [],
-                    'repositories': set(),
-                    'first_seen': failure.failed_at,
-                    'last_seen': failure.failed_at
+                    "failures": [],
+                    "repositories": set(),
+                    "first_seen": failure.failed_at,
+                    "last_seen": failure.failed_at,
                 }
-            
-            patterns[key]['failures'].append(failure)
-            patterns[key]['repositories'].add(failure.repository)
-            patterns[key]['last_seen'] = max(patterns[key]['last_seen'], failure.failed_at)
-            patterns[key]['first_seen'] = min(patterns[key]['first_seen'], failure.failed_at)
-        
+
+            patterns[key]["failures"].append(failure)
+            patterns[key]["repositories"].add(failure.repository)
+            patterns[key]["last_seen"] = max(patterns[key]["last_seen"], failure.failed_at)
+            patterns[key]["first_seen"] = min(patterns[key]["first_seen"], failure.failed_at)
+
         # Convert to FailurePattern objects
         failure_patterns = []
-        for key, data in patterns.items():
-            if len(data['failures']) >= 2:  # Only patterns with 2+ occurrences
-                failure_type = data['failures'][0].failure_type
-                common_error = data['failures'][0].error_message
-                
+        for data in patterns.values():
+            if len(data["failures"]) >= 2:  # Only patterns with 2+ occurrences
+                failure_type = data["failures"][0].failure_type
+                common_error = data["failures"][0].error_message
+
                 pattern = FailurePattern(
                     failure_type=failure_type,
-                    repositories=list(data['repositories']),
-                    frequency=len(data['failures']),
-                    first_seen=data['first_seen'],
-                    last_seen=data['last_seen'],
+                    repositories=list(data["repositories"]),
+                    frequency=len(data["failures"]),
+                    first_seen=data["first_seen"],
+                    last_seen=data["last_seen"],
                     common_error=common_error,
-                    suggested_fix=self._generate_fix_suggestion(failure_type, common_error)
+                    suggested_fix=self._generate_fix_suggestion(failure_type, common_error),
                 )
                 failure_patterns.append(pattern)
-        
+
         return failure_patterns
-    
+
     def _generate_fix_suggestion(self, failure_type: FailureType, error_message: str) -> str:
         """Generate AI-assisted fix suggestions based on failure type."""
         suggestions = {
@@ -281,41 +286,55 @@ class EcosystemMonitor:
 3. Check cache size limits
 4. Verify cache restoration logic
 5. Consider cache invalidation strategy
-            """
+            """,
         }
-        
-        base_suggestion = suggestions.get(failure_type, "Review error logs and check common failure causes.")
-        
+
+        base_suggestion = suggestions.get(
+            failure_type, "Review error logs and check common failure causes."
+        )
+
         # Add specific error context if available
         if "conan" in error_message.lower():
-            base_suggestion += "\n\n**Conan-specific:** Check Conan configuration, remotes, and package availability."
+            base_suggestion += (
+                "\n\n**Conan-specific:** Check Conan configuration, "
+                "remotes, and package availability."
+            )
         elif "cmake" in error_message.lower():
-            base_suggestion += "\n\n**CMake-specific:** Verify CMakeLists.txt configuration and build settings."
+            base_suggestion += (
+                "\n\n**CMake-specific:** Verify CMakeLists.txt configuration and build settings."
+            )
         elif "docker" in error_message.lower():
-            base_suggestion += "\n\n**Docker-specific:** Check Dockerfile syntax and base image availability."
-            
+            base_suggestion += (
+                "\n\n**Docker-specific:** Check Dockerfile syntax and base image availability."
+            )
+
         return base_suggestion.strip()
 
 
 class IssueCreator:
     """Creates GitHub issues for recurring failure patterns."""
-    
+
     def __init__(self, github_token: str):
         self.github = Github(github_token)
-    
-    async def create_failure_issue(self, pattern: FailurePattern, target_repo: str) -> Optional[int]:
+
+    async def create_failure_issue(
+        self, pattern: FailurePattern, target_repo: str
+    ) -> Optional[int]:
         """Create a GitHub issue for a failure pattern."""
         try:
             repo = self.github.get_repo(target_repo)
-            
-            title = f"🚨 Recurring {pattern.failure_type.value.replace('_', ' ').title()} Pattern Detected"
-            
+
+            title = (
+                f"🚨 Recurring {pattern.failure_type.value.replace('_', ' ').title()} "
+                "Pattern Detected"
+            )
+
             body = f"""
 ## Failure Pattern Analysis
 
-**Pattern Type:** {pattern.failure_type.value.replace('_', ' ').title()}
+**Pattern Type:** {pattern.failure_type.value.replace("_", " ").title()}
 **Frequency:** {pattern.frequency} occurrences
-**Repositories Affected:** {', '.join(pattern.repositories)}
+**Repositories Affected:** {", ".join(pattern.repositories)}
 **First Seen:** {pattern.first_seen.isoformat()}
 **Last Seen:** {pattern.last_seen.isoformat()}
 
@@ -336,7 +355,7 @@ class IssueCreator:
 ---
 *This issue was automatically created by the OpenSSL Ecosystem Monitor*
             """
-            
+
             labels = ["bug", "automated", "ecosystem-monitor"]
             if pattern.failure_type == FailureType.SECURITY_SCAN:
                 labels.append("security")
@@ -344,16 +363,14 @@ class IssueCreator:
                 labels.append("build")
             elif pattern.failure_type == FailureType.TEST_FAILURE:
                 labels.append("tests")
-            
-            issue = repo.create_issue(
-                title=title,
-                body=body,
-                labels=labels
+
+            issue = repo.create_issue(title=title, body=body, labels=labels)
+
+            logger.info(
+                f"Created issue #{issue.number} in {target_repo} for {pattern.failure_type.value}"
             )
-            
-            logger.info(f"Created issue #{issue.number} in {target_repo} for {pattern.failure_type.value}")
             return issue.number
-            
+
         except Exception as e:
             logger.error(f"Error creating issue in {target_repo}: {e}")
             return None
@@ -365,39 +382,48 @@ async def main():
     GITHUB_TOKEN = "your-github-token"  # Should come from environment
     REPOSITORIES = [
         "sparesparrow/openssl",
-        "sparesparrow/openssl-conan-base", 
+        "sparesparrow/openssl-conan-base",
         "sparesparrow/openssl-fips-policy",
         "sparesparrow/openssl-tools",
-        "sparesparrow/mcp-project-orchestrator"
+        "sparesparrow/mcp-project-orchestrator",
     ]
-    
+
     # Initialize monitor
     monitor = EcosystemMonitor(GITHUB_TOKEN, REPOSITORIES)
     issue_creator = IssueCreator(GITHUB_TOKEN)
-    
+
     # Monitor workflows
     logger.info("Starting ecosystem monitoring...")
     failures = await monitor.monitor_workflows(hours_back=4)
-    
+
     if not failures:
         logger.info("No failures detected in the last 4 hours")
         return
-    
-    logger.info(f"Found {len(failures)} failures across {len(set(f.repository for f in failures))} repositories")
-    
+
+    logger.info(
+        (
+            f"Found {len(failures)} failures across {len(set(f.repository for f in failures))} "
+            "repositories"
+        )
+    )
+
     # Analyze patterns
     patterns = monitor.analyze_patterns(failures)
     logger.info(f"Identified {len(patterns)} recurring failure patterns")
-    
+
     # Create issues for significant patterns
     for pattern in patterns:
         if pattern.frequency >= 3:  # Only create issues for patterns with 3+ occurrences
             # Create issue in the most affected repository
-            main_repo = max(pattern.repositories, key=lambda r: sum(1 for f in failures if f.repository == r))
+            main_repo = max(
+                pattern.repositories, key=lambda r: sum(1 for f in failures if f.repository == r)
+            )
             issue_number = await issue_creator.create_failure_issue(pattern, main_repo)
-            
+
             if issue_number:
-                logger.info(f"Created issue #{issue_number} for pattern: {pattern.failure_type.value}")
+                logger.info(
+                    f"Created issue #{issue_number} for pattern: {pattern.failure_type.value}"
+                )
 
 
 if __name__ == "__main__":

@@ -1,12 +1,14 @@
 """Tests for base classes."""
 
-import pytest
 from pathlib import Path
+
+import pytest
+
 from mcp_project_orchestrator.core.base import (
     BaseComponent,
-    BaseTemplate,
     BaseManager,
-    BaseOrchestrator
+    BaseOrchestrator,
+    BaseTemplate,
 )
 
 

@@ -1,16 +1,17 @@
 """Pytest configuration and fixtures."""
 
-import os
+import json
 import shutil
 import tempfile
 from pathlib import Path
+
 import pytest
-import json
 
 from mcp_project_orchestrator.core import MCPConfig
-from mcp_project_orchestrator.templates import TemplateManager
-from mcp_project_orchestrator.prompt_manager import PromptManager
 from mcp_project_orchestrator.mermaid import MermaidGenerator, MermaidRenderer
+from mcp_project_orchestrator.prompt_manager import PromptManager
+from mcp_project_orchestrator.templates import TemplateManager
+
 
 @pytest.fixture
 def temp_dir():

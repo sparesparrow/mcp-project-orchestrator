@@ -4,14 +4,13 @@ Integration tests for the core module functionality.
 These tests verify that the core components work together properly.
 """
 
-import os
-import pytest
+import json
 import tempfile
 from pathlib import Path
-import json
 
-from mcp_project_orchestrator.core import FastMCPServer, MCPConfig
-from mcp_project_orchestrator.core import setup_logging, MCPException
+import pytest
+
+from mcp_project_orchestrator.core import FastMCPServer, MCPConfig, MCPException, setup_logging
 
 
 class TestCoreIntegration:

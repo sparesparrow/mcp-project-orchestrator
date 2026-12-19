@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read-only device triage. Prints one JSON object. Usage: python3 -I triage.py [serial]"""
+
 import json
 import re
 import subprocess
@@ -23,7 +24,8 @@ PROPS = {
     "slot_suffix": "ro.boot.slot_suffix",
     "oem_unlock_supported": "ro.oem_unlock_supported",
     "dynamic_partitions": "ro.boot.dynamic_partitions",
-    "oem_unlock_allowed_prop": "sys.oem_unlock_allowed",  # hint only; fastboot get_unlock_data/getvar is the real check
+    # hint only; fastboot get_unlock_data/getvar is the real check
+    "oem_unlock_allowed_prop": "sys.oem_unlock_allowed",
     "carrier": "ro.carrier",
     "carrier_boot": "ro.boot.carrier",
     "sku": "ro.boot.hardware.sku",
@@ -52,25 +54,50 @@ def main():
     serial = sys.argv[1] if len(sys.argv) > 1 else None
     import platform
     import shutil
+
     sysname = platform.system()
     res = {
         "host": {
-            "os": {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}.get(sysname, sysname.lower()),
+            "os": {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}.get(
+                sysname, sysname.lower()
+            ),
             "arch": platform.machine(),
             "wsl": "microsoft" in platform.release().lower(),
             "has_wine": bool(shutil.which("wine")),
         },
-        "adb_devices": [], "fastboot_devices": [], "usb": [], "selected": None, "props": {}, "verdict": "",
+        "adb_devices": [],
+        "fastboot_devices": [],
+        "usb": [],
+        "selected": None,
+        "props": {},
+        "verdict": "",
     }
 
     _, out = run(["adb", "devices", "-l"])
     res["adb_devices"] = parse_devices(out)
     rc, out = run(["fastboot", "devices"])
-    res["fastboot_devices"] = [l.split()[0] for l in out.splitlines()
-                               if rc == 0 and l.strip() and re.match(r"^\S+\s+(fastboot|fastbootd)\b", l)]
+    res["fastboot_devices"] = [
+        ln.split()[0]
+        for ln in out.splitlines()
+        if rc == 0 and ln.strip() and re.match(r"^\S+\s+(fastboot|fastbootd)\b", ln)
+    ]
     _, out = run(["lsusb"])
-    keys = ("google", "motorola", "samsung", "xiaomi", "oneplus", "mediatek", "qualcomm", "18d1", "22b8", "04e8", "2717", "0e8d", "05c6")
-    res["usb"] = [l for l in out.splitlines() if any(k in l.lower() for k in keys)]
+    keys = (
+        "google",
+        "motorola",
+        "samsung",
+        "xiaomi",
+        "oneplus",
+        "mediatek",
+        "qualcomm",
+        "18d1",
+        "22b8",
+        "04e8",
+        "2717",
+        "0e8d",
+        "05c6",
+    )
+    res["usb"] = [ln for ln in out.splitlines() if any(k in ln.lower() for k in keys)]
 
     ready = [d for d in res["adb_devices"] if d["state"] == "device"]
     if serial:
@@ -90,14 +117,19 @@ def main():
         _, v = run(["adb", "-s", s, "shell", "ls /dev/block/by-name 2>/dev/null"])
         names = v.split()
         _, v = run(["adb", "-s", s, "shell", "settings get global oem_unlock_allowed"])
-        res["props"]["oem_unlock_allowed_setting"] = v  # often "null"; ambiguous, do not treat as proof
+        res["props"]["oem_unlock_allowed_setting"] = (
+            v  # often "null"; ambiguous, do not treat as proof
+        )
         # Exact boot-image partitions only (excludes bootloader1/2, boot_para, etc.).
-        img = re.compile(r"^(boot|init_boot|vendor_boot|recovery|vbmeta|vbmeta_system|vbmeta_vendor)(_[ab])?$")
+        img = re.compile(
+            r"^(boot|init_boot|vendor_boot|recovery|vbmeta|vbmeta_system|vbmeta_vendor)(_[ab])?$"
+        )
         bparts = [n for n in names if img.match(n)]
         res["props"]["boot_partitions"] = bparts
         bases = {img.match(n).group(1) for n in bparts}
         res["props"]["patch_target"] = (
-            "init_boot" if "init_boot" in bases else "boot" if "boot" in bases else "unknown")
+            "init_boot" if "init_boot" in bases else "boot" if "boot" in bases else "unknown"
+        )
         res["verdict"] = "adb_ready"
     elif res["fastboot_devices"]:
         res["verdict"] = "fastboot_mode"
@@ -106,7 +138,9 @@ def main():
     elif any(d["state"] == "offline" for d in res["adb_devices"]):
         res["verdict"] = "offline: adb kill-server, replug"
     elif res["usb"]:
-        res["verdict"] = "usb_seen_but_no_adb: USB debugging off, charge-only cable/mode, or udev perms"
+        res["verdict"] = (
+            "usb_seen_but_no_adb: USB debugging off, charge-only cable/mode, or udev perms"
+        )
     else:
         res["verdict"] = "no_device: check cable (data), port, unlock screen"
     print(json.dumps(res, indent=2))

@@ -10,8 +10,8 @@ This package exposes a simple template API used in tests:
 from pathlib import Path
 from typing import Dict, List, Optional, Union
 
-from .types import TemplateType, TemplateCategory, TemplateMetadata, TemplateFile
 from .base import BaseTemplate
+from .types import TemplateCategory, TemplateFile, TemplateMetadata, TemplateType
 
 
 class ProjectTemplate(BaseTemplate):
@@ -32,10 +32,16 @@ class ProjectTemplate(BaseTemplate):
 
         for file in self.files:
             # Strip .jinja2 extension for output filename
-            dest_path = file.path.replace('.jinja2', '') if file.path.endswith('.jinja2') else file.path
+            dest_path = (
+                file.path.replace(".jinja2", "") if file.path.endswith(".jinja2") else file.path
+            )
             dest = project_root / dest_path
             dest.parent.mkdir(parents=True, exist_ok=True)
-            content = self.substitute_variables_jinja2(file.content) if file.path.endswith(".jinja2") else self.substitute_variables(file.content)
+            content = (
+                self.substitute_variables_jinja2(file.content)
+                if file.path.endswith(".jinja2")
+                else self.substitute_variables(file.content)
+            )
             dest.write_text(content)
 
 
@@ -55,7 +61,11 @@ class ComponentTemplate(BaseTemplate):
             file_path = self.substitute_variables(file.path)
             dest = target_path / file_path
             dest.parent.mkdir(parents=True, exist_ok=True)
-            content = self.substitute_variables_jinja2(file.content) if file.path.endswith(".jinja2") else self.substitute_variables(file.content)
+            content = (
+                self.substitute_variables_jinja2(file.content)
+                if file.path.endswith(".jinja2")
+                else self.substitute_variables(file.content)
+            )
             dest.write_text(content)
 
 
@@ -68,7 +78,7 @@ class TemplateManager:
 
     def discover_templates(self) -> None:
         self._templates.clear()
-        if not self.templates_dir.exists():
+        if not self.templates_dir.is_dir():
             return
         for sub in self.templates_dir.iterdir():
             if not sub.is_dir():
@@ -100,7 +110,14 @@ class TemplateManager:
     def list_templates(self, template_type: Optional[TemplateType] = None) -> List[str]:
         if template_type is None:
             return list(self._templates.keys())
-        return [name for name, t in self._templates.items() if isinstance(t, ProjectTemplate) and template_type == TemplateType.PROJECT or isinstance(t, ComponentTemplate) and template_type == TemplateType.COMPONENT]
+        return [
+            name
+            for name, t in self._templates.items()
+            if isinstance(t, ProjectTemplate)
+            and template_type == TemplateType.PROJECT
+            or isinstance(t, ComponentTemplate)
+            and template_type == TemplateType.COMPONENT
+        ]
 
     def get_template(self, name: str) -> Optional[BaseTemplate]:
         return self._templates.get(name)
@@ -119,7 +136,59 @@ class TemplateManager:
         template.apply(target_dir)
 
 
+class _ConfiguredTemplateManager:
+    """Async, config-driven view of TemplateManager limited to one template type."""
+
+    template_type: TemplateType = TemplateType.PROJECT
+
+    def __init__(self, config) -> None:
+        self.config = config
+        templates_dir = getattr(config, "templates_dir", None)
+        if templates_dir is None and hasattr(config, "settings"):
+            templates_dir = config.settings.templates_dir
+        self.manager = TemplateManager(templates_dir)
+
+    async def initialize(self) -> None:
+        self.manager.discover_templates()
+
+    def list_templates(self) -> List[str]:
+        return self.manager.list_templates(self.template_type)
+
+    async def _generate(
+        self, template_name: str, variables: dict, output_dir: Union[str, Path]
+    ) -> dict:
+        if template_name not in self.list_templates():
+            kind = self.template_type.value.capitalize()
+            raise ValueError(f"{kind} template '{template_name}' not found")
+        self.manager.apply_template(template_name, variables or {}, str(output_dir))
+        return {"success": True, "template": template_name, "output_dir": str(output_dir)}
+
+
+class ProjectTemplateManager(_ConfiguredTemplateManager):
+    """Project templates from the configured templates directory."""
+
+    template_type = TemplateType.PROJECT
+
+    async def generate_project(
+        self, template_name: str, variables: dict, output_dir: Union[str, Path]
+    ) -> dict:
+        return await self._generate(template_name, variables, output_dir)
+
+
+class ComponentTemplateManager(_ConfiguredTemplateManager):
+    """Component templates from the configured templates directory."""
+
+    template_type = TemplateType.COMPONENT
+
+    async def generate_component(
+        self, template_name: str, variables: dict, output_dir: Union[str, Path]
+    ) -> dict:
+        return await self._generate(template_name, variables, output_dir)
+
+
 __all__ = [
+    "ProjectTemplateManager",
+    "ComponentTemplateManager",
     "TemplateType",
     "TemplateCategory",
     "TemplateMetadata",

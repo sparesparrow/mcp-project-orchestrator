@@ -1,14 +1,15 @@
 """Tests for exception handling."""
 
 import pytest
+
 from mcp_project_orchestrator.core.exceptions import (
-    MCPException,
     ConfigError,
-    TemplateError,
-    PromptError,
+    MCPException,
     MermaidError,
+    PromptError,
+    ResourceError,
+    TemplateError,
     ValidationError,
-    ResourceError
 )
 
 

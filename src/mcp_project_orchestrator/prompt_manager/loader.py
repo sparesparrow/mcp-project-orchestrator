@@ -5,15 +5,17 @@ This module provides functionality for loading prompt templates
 from various sources (files, directories, remote repositories).
 """
 
-import asyncio
+import json
+import logging
 from pathlib import Path
 from typing import Dict, List, Optional, Set
-import json
+
 import aiohttp
-import logging
 
 from ..core import BaseOrchestrator, Config
 from .template import PromptTemplate
+
+logger = logging.getLogger(__name__)
 
 class PromptLoader(BaseOrchestrator):
     """Class for loading prompt templates from various sources."""
@@ -152,4 +154,8 @@ class PromptLoader(BaseOrchestrator):
         Returns:
             List of tag names
         """
-        return sorted(self.tags) 
+        return sorted(self.tags)
+
+    def log_error(self, message: str, error: Optional[Exception] = None) -> None:
+        """Log a loading problem without aborting the whole load."""
+        logger.error(f"{message}: {error}" if error else message) 

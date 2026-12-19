@@ -17,11 +17,12 @@ Environment Variables Required:
 - AWS_PROFILE: AWS CLI profile name (optional)
 """
 
-import os
+import importlib.util
 import json
 import logging
-from typing import Dict, Any, Optional, List
+import os
 from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -118,11 +119,10 @@ class AWSMCPIntegration:
             logger.warning("AWS configuration is invalid. Some features may not work.")
         
         # Try to import boto3
-        try:
-            import boto3
+        if importlib.util.find_spec("boto3") is not None:
             self._boto3_available = True
             logger.info("boto3 is available for AWS operations")
-        except ImportError:
+        else:
             logger.warning(
                 "boto3 is not installed. Install it with: pip install boto3 botocore"
             )
@@ -570,7 +570,7 @@ def register_aws_mcp_tools(mcp_server):
             estimate = aws.estimate_costs(service, usage)
             
             result = f"Cost Estimate for {service.upper()}:\n\n"
-            result += f"Breakdown:\n"
+            result += "Breakdown:\n"
             for item, cost in estimate['breakdown'].items():
                 result += f"  - {item}: ${cost:.4f}\n"
             result += f"\nTotal: ${estimate['total_usd']} USD\n"

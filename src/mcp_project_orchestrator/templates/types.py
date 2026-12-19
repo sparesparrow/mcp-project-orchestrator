@@ -5,9 +5,10 @@ This module defines enums and types used in the template system
 for project and component templates.
 """
 
-from enum import Enum, auto
-from typing import Any, Dict, List, Optional, Union
 from dataclasses import dataclass, field
+from enum import Enum
+from typing import Any, Dict, List, Optional, Union
+
 
 class TemplateType(Enum):
     """Types of templates supported."""

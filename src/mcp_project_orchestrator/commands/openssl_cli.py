@@ -1,8 +1,8 @@
 """OpenSSL project orchestration commands."""
-import click
-import os
 from pathlib import Path
-from typing import Optional
+
+import click
+
 
 @click.command()
 @click.option('--template', default='openssl-consumer', 
@@ -41,7 +41,7 @@ def create_openssl_project(template, project_name, openssl_version,
         template_manager.apply_template(f"openssl/{template}", variables, project_name)
         
         click.echo("✅ Project created successfully!")
-        click.echo(f"\nNext steps:")
+        click.echo("\nNext steps:")
         click.echo(f"cd {project_name}")
         click.echo("conan remote add ${CONAN_REPOSITORY_NAME} ${CONAN_REPOSITORY_URL} --force")
         click.echo("conan install . --build=missing")
@@ -62,8 +62,6 @@ def create_openssl_project(template, project_name, openssl_version,
 def deploy_cursor(project_type, platform, force):
     """Deploy Cursor AI configuration"""
     
-    import os
-    from pathlib import Path
     from ..cursor_deployer import CursorConfigDeployer
     
     click.echo(f"🤖 Deploying Cursor configuration for {project_type} on {platform}")

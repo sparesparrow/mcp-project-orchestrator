@@ -1,12 +1,12 @@
 """Tests for configuration management."""
 
-import pytest
-from pathlib import Path
-import tempfile
 import json
+from pathlib import Path
+
+import pytest
 import yaml
 
-from mcp_project_orchestrator.core import MCPConfig, Config
+from mcp_project_orchestrator.core import Config, MCPConfig
 
 
 def test_config_creation():

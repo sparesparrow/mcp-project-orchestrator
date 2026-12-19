@@ -5,13 +5,14 @@ This module provides the base template class that defines common functionality
 for all template types in the system.
 """
 
-import os
 import json
+import os
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Dict, List, Optional, Union
 
-from .types import TemplateMetadata, TemplateFile
+from .types import TemplateFile, TemplateMetadata
+
 
 class BaseTemplate(ABC):
     """Base class for all templates.

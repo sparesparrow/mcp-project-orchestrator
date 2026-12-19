@@ -1,7 +1,8 @@
+import asyncio
 from dataclasses import dataclass
-from typing import List, Dict, Any, Optional
 from enum import Enum
-import ast
+from typing import Dict, List, Optional
+
 
 class SolidPrinciple(str, Enum):
     SRP = "Single Responsibility Principle"
@@ -10,17 +11,21 @@ class SolidPrinciple(str, Enum):
     ISP = "Interface Segregation Principle"
     DIP = "Dependency Inversion Principle"
 
+
 @dataclass
 class CodeAnalysis:
     """Analysis results for a code segment."""
+
     principle: SolidPrinciple
     violations: List[str]
     recommendations: List[str]
     code_suggestions: Dict[str, str]
 
+
 @dataclass
 class SolidAnalyzerConfig:
     """Configuration for SOLID analyzer."""
+
     model: str = "claude-3-5-sonnet-20241022"
     max_tokens: int = 8192
     temperature: float = 0
@@ -68,32 +73,32 @@ Remember to consider the following in your analysis:
 - The potential impact of your suggested improvements on the overall system
 - The practicality and feasibility of implementing your recommendations
 """
-    
+
+
 class SolidAnalyzerAgent:
     """Agent for analyzing and improving code according to SOLID principles."""
-    
+
     def __init__(self, client: AnthropicClient, config: Optional[SolidAnalyzerConfig] = None):
         self.client = client
         self.config = config or SolidAnalyzerConfig()
-        
-    async def analyze_code(self, code: str, principles: Optional[List[SolidPrinciple]] = None) -> List[CodeAnalysis]:
+
+    async def analyze_code(
+        self, code: str, principles: Optional[List[SolidPrinciple]] = None
+    ) -> List[CodeAnalysis]:
         """Analyze code for SOLID principles compliance."""
         principles = principles or list(SolidPrinciple)
         analyses = []
-        
+
         for principle in principles:
             analysis = await self._analyze_principle(code, principle)
             analyses.append(analysis)
-            
+
         return analyses
-    
+
     async def _analyze_principle(self, code: str, principle: SolidPrinciple) -> CodeAnalysis:
         """Analyze code for a specific SOLID principle."""
-        template_variables = {
-            "code": code,
-            "principle": principle.value
-        }
-        
+        template_variables = {"code": code, "principle": principle.value}
+
         message = await self.client.create_message(
             template_name="solid_analysis",
             template_variables=template_variables,
@@ -101,20 +106,20 @@ class SolidAnalyzerAgent:
                 model=self.config.model,
                 max_tokens=self.config.max_tokens,
                 temperature=self.config.temperature,
-                system=self.config.system_prompt
-            )
+                system=self.config.system_prompt,
+            ),
         )
-        
+
         # Parse analysis from message
         analysis = self._parse_analysis(message.content)
         return analysis
-    
+
     def _parse_analysis(self, content: str) -> CodeAnalysis:
         """Parse analysis from message content."""
         # Implementation would parse structured response from LLM
         # This is a simplified version
         pass
-    
+
     async def suggest_improvements(self, code: str, analyses: List[CodeAnalysis]) -> str:
         """Suggest code improvements based on analyses."""
         template_variables = {
@@ -123,12 +128,12 @@ class SolidAnalyzerAgent:
                 {
                     "principle": analysis.principle.value,
                     "violations": analysis.violations,
-                    "recommendations": analysis.recommendations
+                    "recommendations": analysis.recommendations,
                 }
                 for analysis in analyses
-            ]
+            ],
         }
-        
+
         message = await self.client.create_message(
             template_name="solid_improvements",
             template_variables=template_variables,
@@ -136,27 +141,29 @@ class SolidAnalyzerAgent:
                 model=self.config.model,
                 max_tokens=self.config.max_tokens,
                 temperature=self.config.temperature,
-                system=self.config.system_prompt
-            )
+                system=self.config.system_prompt,
+            ),
         )
-        
+
         return message.content
+
 
 class SolidCodeImprover:
     """Improves code based on SOLID principles."""
-    
+
     def __init__(self, analyzer: SolidAnalyzerAgent):
         self.analyzer = analyzer
-    
+
     async def improve_code(self, code: str) -> str:
         """Analyze and improve code according to SOLID principles."""
         # Analyze code
         analyses = await self.analyzer.analyze_code(code)
-        
+
         # Get improvement suggestions
         improved_code = await self.analyzer.suggest_improvements(code, analyses)
-        
+
         return improved_code
+
 
 # Add to AnthropicClient's tool configuration
 SOLID_ANALYSIS_TOOL = Tool(
@@ -165,22 +172,16 @@ SOLID_ANALYSIS_TOOL = Tool(
     input_schema={
         "type": "object",
         "properties": {
-            "code": {
-                "type": "string",
-                "description": "Code to analyze"
-            },
+            "code": {"type": "string", "description": "Code to analyze"},
             "principles": {
                 "type": "array",
-                "items": {
-                    "type": "string",
-                    "enum": [p.value for p in SolidPrinciple]
-                },
-                "description": "SOLID principles to analyze"
-            }
+                "items": {"type": "string", "enum": [p.value for p in SolidPrinciple]},
+                "description": "SOLID principles to analyze",
+            },
         },
-        "required": ["code"]
+        "required": ["code"],
     },
-    handler=None  # Will be set during initialization
+    handler=None,  # Will be set during initialization
 )
 
 # Example templates
@@ -222,13 +223,14 @@ Analyses:
 Provide improved code that addresses these issues while maintaining functionality.
 """
 
+
 # Example usage
 async def main():
     # Initialize client and agent
     client = AnthropicClient(...)
     analyzer = SolidAnalyzerAgent(client)
     improver = SolidCodeImprover(analyzer)
-    
+
     # Example code to analyze
     code = """
     class UserManager:
@@ -245,10 +247,11 @@ async def main():
             # Email sending logic here
             pass
     """
-    
+
     # Improve code
     improved_code = await improver.improve_code(code)
     print(improved_code)
+
 
 if __name__ == "__main__":
     asyncio.run(main())
